@@ -723,8 +723,15 @@ def abrir(a) -> None:
     print(run_dir)
 
 
+def pasta_da_tarefa(x: str) -> Path:
+    run_dir = Path(x).expanduser().resolve()
+    if not (run_dir / "tarefa.json").is_file():
+        sys.exit(f"não é uma pasta de tarefa do warp-sessao (sem tarefa.json): {run_dir}")
+    return run_dir
+
+
 def etapa(a) -> None:
-    run_dir = Path(a.run).expanduser().resolve()
+    run_dir = pasta_da_tarefa(a.run)
     meta = json.loads((run_dir / "tarefa.json").read_text(encoding="utf-8"))
     n = 1 + max(int(d.name.split("-", 1)[0]) for d in run_dir.iterdir() if d.is_dir() and d.name[0].isdigit())
     cfg = meta
@@ -772,7 +779,7 @@ def etapa(a) -> None:
 
 
 def liberar(a) -> None:
-    run_dir = Path(a.run).expanduser().resolve()
+    run_dir = pasta_da_tarefa(a.run)
     alvos = [d for d in sorted(run_dir.iterdir()) if d.is_dir() and (d.name.split("-", 1)[0] == a.etapa
                                                                        or d.name.split("-", 1)[-1] == slug(a.etapa))]
     if len(alvos) != 1:
