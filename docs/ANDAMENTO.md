@@ -5,10 +5,11 @@ Atualizado a cada unidade. Se o contexto for resumido, comece por aqui.
 ## Feito
 1. Skills generalizadas (prompt-por-modelo, advisor-por-tarefa, debito-tecnico, revisar-memoria), AGENTS.md global como modelo, voz-da-marca vazia, lista de terceiros. Pasta `kit/skills`, `kit/agents`.
 
+2. equipe.yaml, automacoes.yaml, prompts 1-4, vault vazio (`kit/vault`), Lançador (`kit/lancador`), QA (`kit/qa`).
+3. TickTick (`kit/ticktick`): trava com msvcrt no Windows, diário e fuso pelo perfil, processo solto no Windows, comando `conferir`, fixtures de exemplo. 114 testes ok.
+4. Ciclo diário (`kit/ciclo`): medição própria por git + projeto.toml, check-ins, briefing; trava da Secretária lendo ticktick-listas.json. 21 testes ok.
+
 ## Falta
-2. equipe.yaml, automacoes.yaml, prompts 1-4, vault vazio, pasta do Lançador.
-3. ticktick-etapas/diario: trava Windows, diário pelo perfil, fuso, fixtures de exemplo, testes passando.
-4. ciclo diário próprio (medição 06:15 + trava da Secretária 06:20), com testes.
 5. hooks (sh + ps1), mcp-sync (HOME zerado, CLI ausente, Windows), global.json/sync.json.
 6. warp-sessao Mac e Windows (pesquisar docs do Warp e citar).
 7. instaladores (núcleo Python + instalar.sh, instalar-mac.sh, instalar.ps1), perfil.exemplo.toml, LEIA-ME.md.

@@ -1,0 +1,31 @@
+# docs/estado/projeto.toml de um repositório: o que o ciclo diário cobra dele.
+# Copie para <repositório>/docs/estado/projeto.toml e ponha o repositório em [ciclo].projetos do perfil.
+
+nome = "Meu site"                 # nome que aparece no briefing
+frente = "Trabalho"               # opcional: frente do perfil
+gera_receita_hoje = true          # desempate: projeto que já vende vem antes
+estacionado = false               # true = a medição ignora o projeto
+objetivo_atual = "lançar a página de vendas"
+check_in = "weekly mon 06:00"     # opcional: pergunta "Como está ..." no briefing (daily | weekly <dia> | monthly <1-31>)
+
+# O que precisa existir para o projeto avançar. Cada item tem uma prova que o computador confere:
+#   arquivo  {caminho}         o arquivo existe (relativo ao repositório ou absoluto)
+#   branch   {branch}          a branch existe no remoto origin
+#   comando  {argv}            o comando sai com 0 (roda na pasta do repositório, até 30 s)
+#   manual   {feito_em}        você marca a data quando fizer
+#   checagem {chave}           uma pendência da medição de git (ex.: "git:meu-site:sujo") sumiu
+
+[[precisa_para_avancar]]
+item = "Checkout testado com compra real"
+prova = {tipo = "manual"}
+pessoa_esperando = false
+primeiro_passo = "fazer uma compra de teste e anotar a data em feito_em"
+
+[[precisa_para_avancar]]
+item = "Página de vendas no ar"
+prova = {tipo = "arquivo", caminho = "docs/pagina-vendas-ok.md"}
+depois_de = ["Checkout testado com compra real"]
+
+[[precisa_para_avancar]]
+item = "Testes passando"
+prova = {tipo = "comando", argv = ["npm", "test"]}

@@ -1,0 +1,12 @@
+# Metas pessoais com check-in. Aponte [ciclo].metas do perfil para este arquivo.
+# check_in: daily HH:MM | weekly <mon|tue|wed|thu|fri|sat|sun> HH:MM | monthly <1-31> HH:MM
+
+[[metas]]
+meta = "Treinar 3 vezes por semana"
+check_in = "weekly mon 06:00"
+
+[[metas]]
+meta = "Ler 1 livro por mês"
+check_in = "monthly 1 06:00"
+pergunta = "Qual livro você está lendo agora?"
+estacionada = false
