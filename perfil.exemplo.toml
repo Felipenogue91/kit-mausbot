@@ -1,0 +1,45 @@
+# Perfil do kit MausBot.
+# Copie este arquivo para perfil.toml (na mesma pasta) e troque os valores de exemplo pelos seus.
+# Texto vai entre aspas. Linhas que começam com # são comentários e podem ficar.
+# "~" quer dizer a sua pasta pessoal (no Windows, C:\Users\<você>).
+
+[dono]
+nome = "Ana"                         # como os bots vão chamar você
+idioma = "português do Brasil"       # idioma das respostas
+fuso = "America/Sao_Paulo"           # seu fuso (lista: https://en.wikipedia.org/wiki/List_of_tz_database_time_zones)
+frentes = ["Trabalho", "Projeto pessoal", "Vida pessoal"]   # as áreas da sua vida que o TickTick separa
+
+[pastas]
+projetos = "~/Workspace/projects"    # onde ficam (ou vão ficar) seus projetos
+vault = "~/Workspace/projects/notas" # vault de notas (bot BRAIN). Deixe "" se não quiser o vault
+
+[equipe]
+chefe = "Maestro"                    # nome do seu Chief of Staff
+# bots opcionais que você quer (apague da lista os que não quer):
+opcionais = ["Studio", "Marketing", "Content Intelligence", "SEO", "BRAIN"]
+
+[diario]
+# Cada etapa concluída das suas sessões de IA vira uma linha numa nota por dia, nesta pasta.
+# A pasta precisa existir; o instalador cria a do vault. Deixe "" para desligar o diário.
+pasta = "{{VAULT}}/10-pessoal/08-execucao/diario"
+
+[ciclo]
+# Medição do dia (roda sozinha no horário abaixo) e a lista de prioridades que a Secretária usa às 06:20.
+hora = "06:15"
+# Repositórios git que a medição olha (mudanças sem commit, commits sem push, worktrees esquecidos,
+# e os itens de docs/estado/projeto.toml de cada um). Pode começar vazio.
+projetos = []
+# Arquivo opcional de metas pessoais com check-in (veja kit/ciclo/metas.exemplo.toml). "" = sem.
+metas = ""
+
+[instalar]
+# O que o instalador põe no computador (true = instala, false = pula).
+skills = true
+warp = true        # warp-sessao: o Dev abre sessões de código no Warp
+mcp = true         # mcp-sync: os mesmos MCPs no Claude Code, no Codex e no agy
+hooks = true       # "onde estamos" no começo de cada sessão
+ticktick = true    # etapas das sessões no TickTick e diário
+ciclo = true       # medição das 06:15 e trava da Secretária
+lancador = true    # pasta do Lançador com o método
+qa = true          # pasta do QA com SITES.md
+vault = true       # estrutura vazia do vault (só se pastas.vault não for "")
