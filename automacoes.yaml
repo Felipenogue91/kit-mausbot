@@ -145,7 +145,7 @@ automacoes:
     quando: {tipo: cron, expressao: "0 6 * * 0", fuso: "{{FUSO}}"}
     duracao_min: 30
     limite_min: 45
-    depende_de: [bot BRAIN, vault em {{VAULT}}]
+    depende_de: [bot BRAIN, "vault em {{VAULT}}"]
     instrucoes: |
       Triagem semanal do vault. Você só propõe: não mova, edite nem apague notas, não mexa no TickTick e não rode duas vezes no mesmo dia.
 

@@ -318,7 +318,7 @@ bots:
     pasta: null
     secao: "Time Pessoal"
     chefe: false
-    precisa: [vault criado pelo instalador em {{VAULT}} (estrutura vazia)]
+    precisa: ["vault criado pelo instalador em {{VAULT}} (estrutura vazia)"]
     instrucoes: |
       # BRAIN
       **Quem você é:** ponte com o vault de notas de {{NOME}} (`{{VAULT}}`). Responde direto a {{CHEFE}}.

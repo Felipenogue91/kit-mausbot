@@ -1,0 +1,149 @@
+"""Testes do kit como um todo: YAML, campos {{...}} e o núcleo do instalador nos três sistemas.
+
+Rodar na raiz do repositório: python3 -m unittest discover -s tests -v
+O núcleo roda em HOME temporário, com --sem-mcp-sync e sem agendar nada (só escreve os arquivos).
+O ramo "mac" e o "windows" rodam aqui no Linux: provam os arquivos gerados, não o launchd nem o schtasks.
+"""
+import json
+import os
+import plistlib
+import re
+import subprocess
+import sys
+import tempfile
+import tomllib
+import unittest
+import xml.etree.ElementTree as ET
+from pathlib import Path
+
+RAIZ = Path(__file__).resolve().parent.parent
+CAMPOS = {"NOME", "PROJETOS", "HOME", "FRENTES", "FUSO", "IDIOMA", "VAULT", "CHEFE"}
+
+
+class TestTextos(unittest.TestCase):
+    def test_campos_conhecidos(self):
+        for f in list(RAIZ.glob("*.yaml")) + list(RAIZ.glob("prompts/*.md")) + list((RAIZ / "kit").rglob("*")):
+            if not f.is_file() or f.suffix not in {".md", ".yaml", ".py", ".sh", ".ps1", ".json", ".toml", ".html"}:
+                continue
+            achados = set(re.findall(r"(?<![$\w{])\{\{([A-Z_]+)\}\}", f.read_text(encoding="utf-8-sig")))
+            self.assertLessEqual(achados, CAMPOS, f"{f}: campo desconhecido {achados - CAMPOS}")
+
+    def test_yaml(self):
+        try:
+            import yaml
+        except ImportError:
+            self.skipTest("sem PyYAML")
+        for f, chave, n in (("equipe.yaml", "bots", 10), ("automacoes.yaml", "automacoes", 6)):
+            txt = (RAIZ / f).read_text(encoding="utf-8")
+            self.assertEqual(len(yaml.safe_load(txt)[chave]), n)
+            for c in CAMPOS:
+                txt = txt.replace("{{" + c + "}}", "valor: com {chaves} e # cerquilha")
+            yaml.safe_load(txt)
+
+    def test_perfil_exemplo(self):
+        p = tomllib.loads((RAIZ / "perfil.exemplo.toml").read_text(encoding="utf-8"))
+        self.assertTrue(p["dono"]["nome"] and p["dono"]["fuso"] and p["pastas"]["projetos"])
+
+
+class TestInstalador(unittest.TestCase):
+    def instalar(self, sistema, vault=True):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        home = Path(tmp.name)
+        perfil = (RAIZ / "perfil.exemplo.toml").read_text(encoding="utf-8")
+        if not vault:
+            perfil = perfil.replace('vault = "~/Workspace/projects/notas"', 'vault = ""')
+        (home / "perfil.toml").write_text(perfil, encoding="utf-8")
+        env = {k: v for k, v in os.environ.items() if not k.startswith(("XDG_", "CLAUDE"))}
+        env.update(HOME=str(home), USERPROFILE=str(home), GIT_CONFIG_GLOBAL=os.devnull)
+        r = subprocess.run([sys.executable, str(RAIZ / "kit/instalar.py"), "--sistema", sistema, "--perfil",
+                            str(home / "perfil.toml"), "--sem-mcp-sync"], env=env, capture_output=True, text=True,
+                           timeout=120)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        return home, r.stdout
+
+    def sem_campos(self, home):
+        for f in home.rglob("*"):
+            if f.is_file() and not f.name.endswith(".xml") and f.name != "mcp-sync" and f != home / "perfil.toml":
+                txt = f.read_bytes().decode("utf-8", "replace")
+                self.assertIsNone(re.search(r"(?<![$\w{])\{\{[A-Z]+\}\}", txt), f"campo sem trocar em {f}")
+
+    def test_linux(self):
+        home, saida = self.instalar("linux")
+        self.sem_campos(home)
+        timer = (home / ".config/systemd/user/kit-ciclo-diario.timer").read_text()
+        self.assertIn("OnCalendar=*-*-* 06:15:00", timer)
+        self.assertIn("Persistent=true", timer)
+        self.assertIn("OnUnitActiveSec=3min", (home / ".config/systemd/user/kit-ticktick-mausbot.timer").read_text())
+        self.assertTrue((home / ".local/bin/warp-sessao").is_symlink())
+        self.assertTrue((home / ".claude/skills/prompt-por-modelo").is_symlink())
+        self.assertIn("@~/.agents/AGENTS.md", (home / ".claude/CLAUDE.md").read_text())
+        s = json.loads((home / ".claude/settings.json").read_text())
+        self.assertIn("onde-estamos.sh", s["hooks"]["SessionStart"][0]["hooks"][0]["command"])
+        p = tomllib.loads((home / ".config/kit-mausbot/perfil.toml").read_text())
+        self.assertTrue(p["diario"]["pasta"].startswith(str(home)))
+        self.assertTrue((home / "Workspace/projects/notas/10-pessoal/08-execucao/diario").is_dir())
+        self.assertTrue((home / "Workspace/projects/lancador/metodo/00_PRINCIPIOS.md").exists())
+        self.assertIn("Ana", (home / ".agents/AGENTS.md").read_text())
+
+    def test_rodar_duas_vezes_nao_cria_copias(self):
+        home, _ = self.instalar("linux")
+        env = {k: v for k, v in os.environ.items() if not k.startswith(("XDG_", "CLAUDE"))}
+        env.update(HOME=str(home), GIT_CONFIG_GLOBAL=os.devnull)
+        r = subprocess.run([sys.executable, str(RAIZ / "kit/instalar.py"), "--sistema", "linux", "--perfil",
+                            str(home / "perfil.toml"), "--sem-mcp-sync"], env=env, capture_output=True, text=True)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual(list(home.rglob("*.antes-kit-*")), [], "segunda rodada igual não guarda cópia")
+
+    def test_hooks_de_outros_ficam(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        home = Path(tmp.name)
+        (home / ".claude").mkdir()
+        meu = {"type": "command", "command": "meu-gancho.sh"}
+        (home / ".claude/settings.json").write_text(json.dumps({"theme": "dark", "hooks": {"Stop": [{"matcher": "", "hooks": [meu]}]}}))
+        (home / "perfil.toml").write_text((RAIZ / "perfil.exemplo.toml").read_text(encoding="utf-8"), encoding="utf-8")
+        env = {k: v for k, v in os.environ.items() if not k.startswith(("XDG_", "CLAUDE"))}
+        env.update(HOME=str(home), GIT_CONFIG_GLOBAL=os.devnull)
+        subprocess.run([sys.executable, str(RAIZ / "kit/instalar.py"), "--sistema", "linux", "--perfil",
+                        str(home / "perfil.toml"), "--sem-mcp-sync"], env=env, capture_output=True, check=True)
+        s = json.loads((home / ".claude/settings.json").read_text())
+        self.assertEqual(s["theme"], "dark")
+        cmds = [h["command"] for g in s["hooks"]["Stop"] for h in g["hooks"]]
+        self.assertIn("meu-gancho.sh", cmds)
+        self.assertEqual(sum("ticktick-diario" in c for c in cmds), 1)
+        self.assertTrue(list((home / ".claude").glob("settings.json.antes-kit-*")), "guardou a versão anterior")
+
+    def test_mac(self):
+        home, _ = self.instalar("mac")
+        p = plistlib.loads((home / "Library/LaunchAgents/kit-ciclo-diario.plist").read_bytes())
+        self.assertEqual(p["Label"], "kit-ciclo-diario")
+        self.assertEqual(p["StartCalendarInterval"], {"Hour": 6, "Minute": 15})
+        self.assertTrue(p["ProgramArguments"][1].endswith("ciclo_diario.py"))
+        q = plistlib.loads((home / "Library/LaunchAgents/kit-ticktick-mausbot.plist").read_bytes())
+        self.assertEqual(q["StartInterval"], 180)
+        self.assertEqual(q["ProgramArguments"][-2:], ["mausbot", "-q"])
+
+    def test_windows(self):
+        home, _ = self.instalar("windows", vault=False)
+        self.sem_campos(home)
+        ns = {"t": "http://schemas.microsoft.com/windows/2004/02/mit/task"}
+        xml = ET.fromstring((home / ".config/kit-mausbot/agendamento/kit-ciclo-diario.xml").read_bytes().decode("utf-16"))
+        self.assertEqual(xml.find("t:RegistrationInfo/t:URI", ns).text, "\\kit-ciclo-diario")
+        self.assertTrue(xml.find("t:Triggers/t:CalendarTrigger/t:StartBoundary", ns).text.endswith("T06:15:00"))
+        self.assertEqual(xml.find("t:Settings/t:StartWhenAvailable", ns).text, "true")
+        x2 = ET.fromstring((home / ".config/kit-mausbot/agendamento/kit-ticktick-mausbot.xml").read_bytes().decode("utf-16"))
+        self.assertEqual(x2.find("t:Triggers/t:TimeTrigger/t:Repetition/t:Interval", ns).text, "PT3M")
+        self.assertIn("ticktick_diario.py", (home / ".local/bin/ticktick-diario.cmd").read_text())
+        g = json.loads((home / ".agents/mcp/global.json").read_text())
+        self.assertEqual(g["mcpServers"]["context7"]["command"], "cmd")
+        s = json.loads((home / ".claude/settings.json").read_text())
+        self.assertIn("onde-estamos.ps1", s["hooks"]["SessionStart"][0]["hooks"][0]["command"])
+        self.assertFalse((home / ".claude/skills/prompt-por-modelo").is_symlink(), "no Windows é cópia")
+        self.assertEqual(tomllib.loads((home / ".config/kit-mausbot/perfil.toml").read_text())["diario"]["pasta"], "",
+                         "sem vault, o diário fica desligado")
+        self.assertTrue((home / ".agents/hooks/onde-estamos.ps1").read_bytes().startswith(b"\xef\xbb\xbf"), "BOM")
+
+
+if __name__ == "__main__":
+    unittest.main()

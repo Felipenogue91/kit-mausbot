@@ -500,8 +500,9 @@ def main(argv=None) -> int:
     if inst.get("mcp", True) and not a.sem_mcp_sync:
         rodar_mcp_sync()
 
-    escrever_json(cfg / "instalado.json", {"quando": CARIMBO, "sistema": a.sistema, "arquivos": escritos,
-                                           "agendamento": ag, "avisos": avisos})
+    (cfg / "instalado.json").write_text(json.dumps({"quando": CARIMBO, "sistema": a.sistema, "arquivos": escritos,
+                                           "agendamento": ag, "avisos": avisos}, ensure_ascii=False, indent=2) + "\n",
+                                         encoding="utf-8")  # o manifesto muda a cada rodada: sem cópia
     print(f"\nPronto: {len(set(escritos))} arquivos. Lista em {cfg / 'instalado.json'}.")
     print("Agendamento escrito:\n" + "\n".join("  " + x for x in ag))
     if avisos:
