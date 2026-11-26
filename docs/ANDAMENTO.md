@@ -15,8 +15,11 @@ Atualizado a cada unidade. Se o contexto for resumido, comece por aqui.
 7. Instaladores: núcleo `kit/instalar.py` + `instalar.sh`, `instalar-mac.sh`, `instalar.ps1` (`--sem-agendar`, `--desagendar`, prefixo kit-), `kit-status`, LEIA-ME.md. 8 testes do kit (três ramos de sistema em HOME temporário).
 8. `verificar-dados.sh` (termos codificados, arquivos + histórico + autor/committer). shellcheck limpo; pwsh 7.7 portátil: 0 erros de sintaxe, PSScriptAnalyzer sem Error; .ps1 com BOM.
 
-## Falta
-- Teste final do instalador Linux com foto antes/depois; varredura final; RESULTADO.md e PRONTO.
+9. Teste final do instalador Linux em HOME temporário (duas rodadas, idempotente) com foto antes/depois do HOME real: nada mudou. Varredura final limpa. Relatório completo no RESULTADO.md da tarefa (fora do repo).
+
+## Falta (decisão ou máquina do dono)
+- Testar Mac e Windows numa máquina de verdade (só verificação estática e testes simulados aqui).
+- Push/remoto e merge na main: decisão do dono.
 
 ## Decisões tomadas
 - Placeholders: {{NOME}}, {{PROJETOS}}, {{HOME}}, {{FRENTES}} (pedidos) e mais {{FUSO}}, {{IDIOMA}}, {{VAULT}}, {{CHEFE}} (preenchidos pelo instalador a partir do perfil.toml).
