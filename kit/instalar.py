@@ -92,6 +92,8 @@ def render(texto: str, v: dict) -> str:
 # ------------------------------------------------------------------ escrita com cópia de segurança
 
 def guardar_antes(dest: Path) -> None:
+    if str(dest) in escritos:  # escrito nesta mesma rodada: não é versão anterior de ninguém
+        return
     if dest.exists() or dest.is_symlink():
         bak = dest.with_name(f"{dest.name}.antes-kit-{CARIMBO}")
         dest.rename(bak)

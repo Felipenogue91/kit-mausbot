@@ -1,4 +1,4 @@
-<#
+﻿<#
 Instalador do kit MausBot no Windows. NÃO testado num Windows de verdade (só verificação estática).
 
   powershell -ExecutionPolicy Bypass -File .\instalar.ps1                 instala e registra as tarefas kit-*

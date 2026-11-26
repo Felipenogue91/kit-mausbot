@@ -1,4 +1,4 @@
-# Adaptador para o agy no Windows: roda o onde-estamos.ps1 na pasta do workspace e devolve no formato JSON
+﻿# Adaptador para o agy no Windows: roda o onde-estamos.ps1 na pasta do workspace e devolve no formato JSON
 # do hook SessionStart do agy. Mesmo papel do onde-estamos-agy.sh, sem depender do jq.
 $ErrorActionPreference = 'SilentlyContinue'
 try { [Console]::OutputEncoding = [System.Text.Encoding]::UTF8 } catch {}

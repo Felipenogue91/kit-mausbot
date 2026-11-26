@@ -1,4 +1,4 @@
-# Mostra onde o trabalho parou (versão Windows do onde-estamos.sh). Sem rede, sem LLM. Nunca derruba a sessão.
+﻿# Mostra onde o trabalho parou (versão Windows do onde-estamos.sh). Sem rede, sem LLM. Nunca derruba a sessão.
 # Gancho SessionStart: powershell -NoProfile -ExecutionPolicy Bypass -File "%USERPROFILE%\.agents\hooks\onde-estamos.ps1"
 # Compatível com o Windows PowerShell 5.1 e com o PowerShell 7.
 $ErrorActionPreference = 'SilentlyContinue'
