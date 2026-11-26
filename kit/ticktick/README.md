@@ -93,7 +93,7 @@ Rode o instalador do kit com `--desagendar` (tira só os agendamentos `kit-*`), 
 
 ```sh
 systemctl --user disable --now kit-ticktick-mausbot.timer               # Linux
-launchctl bootout gui/$(id -u)/com.kit-mausbot.ticktick-mausbot         # Mac
+launchctl bootout gui/$(id -u)/kit-ticktick-mausbot                     # Mac
 schtasks /Delete /TN kit-ticktick-mausbot /F                            # Windows
 ```
 
