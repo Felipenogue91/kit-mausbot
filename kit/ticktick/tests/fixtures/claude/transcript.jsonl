@@ -1,0 +1,1 @@
+{"type": "user", "message": {"role": "user", "content": "Use your todo/task tracking tool to create a checklist of exactly 3 steps: passo um, passo dois, passo tres. Then run each one (echo 1, echo 2, echo 3), marking each step as you go. Do nothing else."}}
