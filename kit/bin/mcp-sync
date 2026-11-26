@@ -1,0 +1,614 @@
+#!/usr/bin/env python3
+"""mcp-sync: uma fonte de MCP, três CLIs (Claude Code, Codex, agy).
+
+Fontes (edite só estas):
+  ~/.agents/mcp/global.json        MCPs globais, formato do .mcp.json do Claude
+  <projeto>/.mcp.json              MCPs do projeto (o Claude lê direto)
+  <projeto>/.claude/settings.json  "disabledMcpjsonServers": desliga no projeto, nos três
+  ~/.agents/mcp/secrets.env        valores dos ${VAR} (0600, fora de qualquer git)
+  ~/.agents/mcp/sync.json          projetos gerenciados e ajustes por CLI (codexGlobalKeep/agyGlobalKeep: extras que o sync preserva)
+
+Gera:
+  Claude  user scope (~/.claude.json, via `claude mcp`)       global
+  Codex   ~/.codex/config.toml                                 global
+          <projeto>/.codex/config.toml (só ${VAR}, vai pro git) projeto
+  agy     ~/.gemini/config/mcp_config.json                     global
+          <pasta>/.agents/mcp_config.json (valor resolvido, fora do git) projeto e cada worktree
+
+Cada CLI só é tocado se estiver instalado (comando no PATH ou pasta de config existente):
+  Claude: comando `claude`; Codex: `codex` ou ~/.codex; agy: `agy` ou ~/.gemini.
+Funciona no Linux, no Mac e no Windows (HOME = a pasta pessoal de cada sistema).
+
+Uso:
+  mcp-sync              aplica tudo
+  mcp-sync --check      só confere (nada é escrito); --json no formato de saúde do observer
+  mcp-sync --here       hook de início de sessão: só o .agents/mcp_config.json (agy) da pasta atual
+"""
+from __future__ import annotations
+
+import argparse
+import copy
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tomllib
+
+HOME = os.path.expanduser("~")
+BASE = os.path.join(HOME, ".agents", "mcp")
+SYNC_CFG = os.path.join(BASE, "sync.json")
+GLOBAL_SRC = os.path.join(BASE, "global.json")
+SECRETS = os.path.join(BASE, "secrets.env")
+CODEX_GLOBAL = os.path.join(HOME, ".codex", "config.toml")
+AGY_GLOBAL = os.path.join(HOME, ".gemini", "config", "mcp_config.json")
+CLAUDE_JSON = os.path.join(HOME, ".claude.json")
+AGY_PROJECT_REL = os.path.join(".agents", "mcp_config.json")  # o agy lê este arquivo da pasta aberta
+MARKER = "# --- gerado pelo mcp-sync (~/.agents/bin/mcp-sync): edite o .mcp.json / global.json, não aqui ---"
+CODEX_EXTRAS = ("startup_timeout_sec", "tool_timeout_sec", "enabled_tools", "disabled_tools", "cwd", "required",
+                "default_tools_approval_mode", "tools", "scopes", "oauth_resource")
+VAR_RE = re.compile(r"\$\{([A-Za-z_][A-Za-z0-9_]*)(?::-([^}]*))?\}")
+EXACT_VAR = re.compile(r"^\$\{([A-Za-z_][A-Za-z0-9_]*)\}$")
+BEARER_VAR = re.compile(r"^Bearer \$\{([A-Za-z_][A-Za-z0-9_]*)\}$")
+
+
+# ---------------------------------------------------------------- utilidades
+
+def tem_cli(nome, pasta=None):
+    """O CLI está instalado? (comando no PATH, ou a pasta de config dele já existe)."""
+    return shutil.which(nome) is not None or (pasta is not None and os.path.isdir(pasta))
+
+
+def claude_exe():
+    return shutil.which("claude")  # no Windows acha o claude.cmd/.exe; None se não estiver instalado
+
+
+def load_json(path, default=None):
+    try:
+        with open(path, encoding="utf-8") as f:
+            return json.load(f)
+    except FileNotFoundError:
+        return default
+
+
+def write_text(path, text, mode=None):
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    tmp = path + ".mcp-sync.tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
+        f.write(text)
+    if mode is not None:
+        os.chmod(tmp, mode)
+    elif os.path.exists(path):
+        os.chmod(tmp, os.stat(path).st_mode & 0o777)
+    os.replace(tmp, path)
+
+
+def load_secrets():
+    vals = {}
+    try:
+        with open(SECRETS, encoding="utf-8") as f:
+            for line in f:
+                line = line.strip()
+                if not line or line.startswith("#"):
+                    continue
+                line = line.removeprefix("export ")
+                k, _, v = line.partition("=")
+                v = v.strip()
+                if len(v) >= 2 and v[0] == v[-1] and v[0] in "'\"":
+                    v = v[1:-1]
+                vals[k.strip()] = v
+    except FileNotFoundError:
+        pass
+    return vals
+
+
+SECRET_VALUES = load_secrets()
+
+
+def lookup(var):
+    if var in SECRET_VALUES:
+        return SECRET_VALUES[var]
+    return os.environ.get(var)
+
+
+def resolve(value, missing):
+    if isinstance(value, str):
+        def sub(m):
+            v = lookup(m.group(1))
+            if v is None:
+                if m.group(2) is not None:
+                    return m.group(2)
+                missing.add(m.group(1))
+                return m.group(0)
+            return v
+        return VAR_RE.sub(sub, value)
+    if isinstance(value, list):
+        return [resolve(v, missing) for v in value]
+    if isinstance(value, dict):
+        return {k: resolve(v, missing) for k, v in value.items()}
+    return value
+
+
+def kind(cfg):
+    t = cfg.get("type")
+    if t in ("http", "sse", "stdio"):
+        return t
+    return "http" if cfg.get("url") or cfg.get("serverUrl") else "stdio"
+
+
+def git(path, *args):
+    r = subprocess.run(["git", "-C", path, *args], capture_output=True, text=True)
+    return r.returncode, r.stdout.strip()
+
+
+def worktrees(main):
+    code, out = git(main, "worktree", "list", "--porcelain")
+    if code != 0:
+        return [main]
+    paths = [l[9:] for l in out.splitlines() if l.startswith("worktree ")]
+    return [p for p in paths if os.path.isdir(p)]
+
+
+# ---------------------------------------------------------------- fontes
+
+def sync_cfg():
+    cfg = load_json(SYNC_CFG, {}) or {}
+    cfg.setdefault("projects", [])
+    cfg.setdefault("pluginProvided", {})
+    cfg.setdefault("overrides", {})
+    cfg.setdefault("codexGlobalKeep", [])
+    return cfg
+
+
+def with_overrides(cfg, scope, cli, src):
+    """Ajuste por CLI, no formato do .mcp.json: overrides[escopo|"*"][cli][servidor] = campos."""
+    out = copy.deepcopy(src)
+    ov = cfg["overrides"]
+    for sc in ("*", scope):
+        for n, fields in ((ov.get(sc) or {}).get(cli) or {}).items():
+            if n in out:
+                out[n] = {**out[n], **fields}
+    return out
+
+
+def project_source(path):
+    mcp = (load_json(os.path.join(path, ".mcp.json"), {}) or {}).get("mcpServers", {})
+    st = load_json(os.path.join(path, ".claude", "settings.json"), {}) or {}
+    disabled = set(st.get("disabledMcpjsonServers", []) or [])
+    return mcp, disabled
+
+
+# ---------------------------------------------------------------- Codex
+
+def to_codex(name, cfg, disabled, old, tracked, warns):
+    """tracked=True: só referência a variável (vai pro git). False: valor resolvido."""
+    out = {}
+    k = kind(cfg)
+    missing = set()
+    if k == "sse":
+        warns.append(f"{name}: Codex não fala SSE; ficou de fora do Codex")
+        return None
+    if k == "stdio":
+        out["command"] = cfg["command"]
+        if cfg.get("args"):
+            args = cfg["args"]
+            if any(VAR_RE.search(a) for a in args):
+                if tracked:
+                    warns.append(f"{name}: ${{VAR}} em args não funciona no Codex; use env")
+                else:
+                    args = resolve(args, missing)
+            out["args"] = args
+        env, env_vars = {}, []
+        for ek, ev in (cfg.get("env") or {}).items():
+            m = EXACT_VAR.match(str(ev))
+            if m and m.group(1) == ek and tracked:
+                env_vars.append(ek)
+            elif VAR_RE.search(str(ev)):
+                if tracked:
+                    warns.append(f"{name}: env {ek} precisa ser exatamente ${{{ek}}} pro Codex repassar")
+                else:
+                    env[ek] = resolve(ev, missing)
+            else:
+                env[ek] = ev
+        if env:
+            out["env"] = env
+        if env_vars:
+            out["env_vars"] = env_vars
+    else:
+        url = cfg.get("url") or cfg.get("serverUrl")
+        if VAR_RE.search(url):
+            if tracked:
+                warns.append(f"{name}: ${{VAR}} na URL não funciona no Codex")
+            url = resolve(url, missing)
+        out["url"] = url
+        lit, envh = {}, {}
+        for hk, hv in (cfg.get("headers") or {}).items():
+            m, b = EXACT_VAR.match(str(hv)), BEARER_VAR.match(str(hv))
+            if tracked and b and hk.lower() == "authorization":
+                out["bearer_token_env_var"] = b.group(1)
+            elif tracked and m:
+                envh[hk] = m.group(1)
+            elif VAR_RE.search(str(hv)):
+                if tracked:
+                    warns.append(f"{name}: header {hk} precisa ser ${{VAR}} ou 'Bearer ${{VAR}}' pro Codex")
+                else:
+                    lit[hk] = resolve(hv, missing)
+            else:
+                lit[hk] = hv
+        if lit:
+            out["http_headers"] = lit
+        if envh:
+            out["env_http_headers"] = envh
+    for x in CODEX_EXTRAS:
+        if old and x in old:
+            out[x] = old[x]
+    if disabled:
+        out["enabled"] = False
+    for v in missing:
+        warns.append(f"{name}: falta {v} no secrets.env")
+    return out
+
+
+def toml_key(k):
+    return k if re.fullmatch(r"[A-Za-z0-9_-]+", k) else json.dumps(k)
+
+
+def toml_val(v):
+    if isinstance(v, bool):
+        return "true" if v else "false"
+    if isinstance(v, (int, float)):
+        return str(v)
+    if isinstance(v, str):
+        return json.dumps(v, ensure_ascii=False)
+    if isinstance(v, list):
+        return "[" + ", ".join(toml_val(x) for x in v) + "]"
+    if isinstance(v, dict):
+        return "{ " + ", ".join(f"{toml_key(k)} = {toml_val(x)}" for k, x in v.items()) + " }"
+    raise TypeError(type(v))
+
+
+def toml_tables(servers):
+    parts = []
+    for name, cfg in servers.items():
+        lines = [f"[mcp_servers.{toml_key(name)}]"]
+        lines += [f"{toml_key(k)} = {toml_val(v)}" for k, v in cfg.items()]
+        parts.append("\n".join(lines))
+    return "\n\n".join(parts)
+
+
+HEADER = re.compile(r"^\s*\[\[?\s*(.+?)\s*\]\]?\s*(#.*)?$")
+
+
+def header_server(line):
+    m = HEADER.match(line)
+    if not m:
+        return False, None
+    key = m.group(1)
+    mm = re.match(r'mcp_servers\.(?:"([^"]+)"|([A-Za-z0-9_-]+))', key)
+    return True, (mm.group(1) or mm.group(2)) if mm else None
+
+
+def codex_rewrite(text, drop, servers):
+    """Tira as tabelas [mcp_servers.X] de `drop` (None = todas) e põe as geradas no fim."""
+    out, skipping = [], False
+    for line in text.splitlines():
+        if line.strip() == MARKER:
+            continue
+        is_h, srv = header_server(line)
+        if is_h:
+            skipping = srv is not None and (drop is None or srv in drop)
+        if not skipping:
+            out.append(line)
+    body = "\n".join(out).rstrip()
+    if servers:
+        body = (body + "\n\n" if body else "") + MARKER + "\n" + toml_tables(servers)
+    return body + "\n"
+
+
+def codex_current(path):
+    try:
+        with open(path, "rb") as f:
+            return tomllib.load(f).get("mcp_servers", {})
+    except FileNotFoundError:
+        return {}
+
+
+# ---------------------------------------------------------------- agy
+
+def to_agy(name, cfg, warns):
+    missing = set()
+    k = kind(cfg)
+    if k == "stdio":
+        out = {"command": cfg["command"]}
+        if cfg.get("args"):
+            out["args"] = resolve(cfg["args"], missing)
+        if cfg.get("env"):
+            out["env"] = resolve(cfg["env"], missing)
+    else:
+        out = {"serverUrl": resolve(cfg.get("url") or cfg.get("serverUrl"), missing)}
+        h = cfg.get("headers") or {}
+        if h:
+            out["headers"] = resolve(h, missing)
+    if missing:
+        warns.append(f"{name}: falta {', '.join(sorted(missing))} no secrets.env (ficou fora do agy)")
+        return None
+    return out
+
+
+def agy_servers(src, disabled, warns):
+    out = {}
+    for name, cfg in src.items():
+        if name in disabled:
+            continue
+        a = to_agy(name, cfg, warns)
+        if a is not None:
+            out[name] = a
+    return out
+
+
+def agy_project_write(path, servers, apply):
+    f = os.path.join(path, AGY_PROJECT_REL)
+    doc = load_json(f, None)
+    cur = (doc or {}).get("mcpServers") or None
+    want = servers or None
+    if cur == want:
+        return False
+    if apply:
+        if want:
+            ensure_ignored(path, AGY_PROJECT_REL)
+            write_text(f, json.dumps({"mcpServers": want}, indent=2, ensure_ascii=False) + "\n", 0o600)
+        elif doc is not None:
+            os.remove(f)
+    return True
+
+
+def ensure_ignored(path, rel):
+    code, _ = git(path, "check-ignore", "-q", rel)
+    if code == 0:
+        return
+    code, common = git(path, "rev-parse", "--path-format=absolute", "--git-common-dir")
+    if code != 0:
+        return
+    exc = os.path.join(common, "info", "exclude")
+    os.makedirs(os.path.dirname(exc), exist_ok=True)
+    with open(exc, "a", encoding="utf-8") as f:
+        f.write(f"\n# mcp-sync: gerado localmente, com segredo\n/{rel}\n")
+
+
+# ---------------------------------------------------------------- Claude (global)
+
+def claude_user():
+    return (load_json(CLAUDE_JSON, {}) or {}).get("mcpServers", {})
+
+
+def claude_norm(cfg):
+    c = copy.deepcopy(cfg)
+    if kind(c) == "stdio":
+        c.setdefault("type", "stdio")
+        c.setdefault("args", [])
+        c.setdefault("env", {})
+    return c
+
+
+# ---------------------------------------------------------------- planos
+
+class Report:
+    def __init__(self):
+        self.items = []  # (check, status, summary, detail)
+
+    def add(self, check, status, summary, detail=None):
+        self.items.append((check, status, summary, detail))
+
+
+def plan_global(cfg, rep, apply):
+    src = (load_json(GLOBAL_SRC, {}) or {}).get("mcpServers", {})
+    if not src:
+        rep.add("global", "warn", f"fonte global vazia ou ausente ({GLOBAL_SRC})")
+        return
+    prov = cfg["pluginProvided"]
+    warns, changed = [], []
+
+    # Claude: user scope, valor resolvido (arquivo privado)
+    exe = claude_exe()
+    if exe is None:
+        warns.append("Claude Code não instalado (comando claude): pulei")
+    want_c = {}
+    for n, c in with_overrides(cfg, "global", "claude", src).items():
+        if n in prov.get("claude", []):
+            continue
+        miss = set()
+        want_c[n] = claude_norm(resolve(c, miss))
+        for v in miss:
+            warns.append(f"claude/{n}: falta {v}")
+    cur_c = {n: claude_norm(c) for n, c in claude_user().items()}
+    for n in sorted(set(cur_c) | set(want_c)) if exe else []:
+        if cur_c.get(n) == want_c.get(n):
+            continue
+        changed.append(f"claude:{n}")
+        if apply:
+            if n in cur_c:
+                subprocess.run([exe, "mcp", "remove", "-s", "user", n], capture_output=True)
+            if n in want_c:
+                r = subprocess.run([exe, "mcp", "add-json", "-s", "user", n, json.dumps(want_c[n])],
+                                   capture_output=True, text=True)
+                if r.returncode != 0:
+                    warns.append(f"claude/{n}: add-json falhou: {r.stderr.strip()[:120]}")
+
+    # Codex: ~/.codex/config.toml, valor resolvido (arquivo privado); preserva o que não é nosso
+    tem_codex = tem_cli("codex", os.path.dirname(CODEX_GLOBAL))
+    if not tem_codex:
+        warns.append("Codex não instalado: pulei")
+    keep = set(cfg["codexGlobalKeep"])
+    cur_x = codex_current(CODEX_GLOBAL)
+    want_x = {}
+    for n, c in with_overrides(cfg, "global", "codex", src).items():
+        if n in prov.get("codex", []):
+            continue
+        t = to_codex(n, c, False, cur_x.get(n), False, warns)
+        if t is not None:
+            want_x[n] = t
+    managed_cur = {n: v for n, v in cur_x.items() if n not in keep}
+    if tem_codex and managed_cur != want_x:
+        changed += [f"codex:{n}" for n in sorted(set(managed_cur) | set(want_x)) if managed_cur.get(n) != want_x.get(n)]
+        if apply:
+            try:
+                with open(CODEX_GLOBAL, encoding="utf-8") as f:
+                    text = f.read()
+            except FileNotFoundError:  # Codex instalado mas nunca aberto: o arquivo nasce aqui
+                text = ""
+            drop = set(cur_x) - keep
+            write_text(CODEX_GLOBAL, codex_rewrite(text, drop | set(want_x), want_x))
+
+    # agy: ~/.gemini/config/mcp_config.json, valor resolvido; desligado = fora
+    tem_agy = tem_cli("agy", os.path.join(HOME, ".gemini"))
+    if not tem_agy:
+        warns.append("agy não instalado: pulei")
+    src_a = with_overrides(cfg, "global", "agy", src)
+    want_a = agy_servers({n: c for n, c in src_a.items() if n not in prov.get("agy", [])}, set(), warns)
+    agy_doc = load_json(AGY_GLOBAL, {}) or {}
+    # agyGlobalKeep: servidores que só o agy tem e que o sync não toca (ex.: um app local que se registra sozinho)
+    for n in cfg.get("agyGlobalKeep", []):
+        if n in (agy_doc.get("mcpServers") or {}):
+            want_a[n] = agy_doc["mcpServers"][n]
+    if tem_agy and agy_doc.get("mcpServers") != want_a:
+        cur_a = agy_doc.get("mcpServers", {})
+        changed += [f"agy:{n}" for n in sorted(set(cur_a) | set(want_a)) if cur_a.get(n) != want_a.get(n)]
+        if apply:
+            agy_doc["mcpServers"] = want_a
+            write_text(AGY_GLOBAL, json.dumps(agy_doc, indent=2, ensure_ascii=False) + "\n", 0o600)
+
+    status = "warn" if warns or (changed and not apply) else "ok"
+    if apply:
+        summary = f"global: {len(src)} MCPs; " + (f"atualizado {', '.join(changed)}" if changed else "já alinhado")
+    else:
+        summary = f"global: {len(src)} MCPs; " + (f"fora de sincronia: {', '.join(changed)}" if changed else "os três iguais")
+    rep.add("global", status, summary, "; ".join(warns) or None)
+
+
+def plan_project(main, cfg, rep, apply, only_local=False, only_path=None):
+    name = os.path.basename(main)
+    warns, changed, notes = [], [], []
+    paths = worktrees(main) if only_path is None else [only_path]
+    for p in paths:
+        is_main = os.path.realpath(p) == os.path.realpath(main)
+        src, disabled = project_source(p)
+        unknown = disabled - set(src)
+        if unknown and is_main:
+            warns.append(f"desligado mas não existe no .mcp.json: {', '.join(sorted(unknown))}")
+        label = "main" if is_main else os.path.basename(p)
+
+        # agy: .agents/mcp_config.json local em toda pasta (main e worktrees)
+        if agy_project_write(p, agy_servers(with_overrides(cfg, name, "agy", src), disabled, warns), apply):
+            changed.append(f"agy@{label}")
+
+        if only_local or not is_main:
+            if not is_main and not only_local:
+                cx = codex_current(os.path.join(p, ".codex", "config.toml"))
+                want = {n for n in src if kind(src[n]) != "sse"}
+                if set(cx) != want:
+                    notes.append(label)
+            continue
+
+        # Codex: .codex/config.toml do projeto (vai pro git: só referência a variável)
+        cpath = os.path.join(p, ".codex", "config.toml")
+        cur = codex_current(cpath)
+        want = {}
+        for n, c in with_overrides(cfg, name, "codex", src).items():
+            t = to_codex(n, c, n in disabled, cur.get(n), True, warns)
+            if t is not None:
+                want[n] = t
+        if cur != want:
+            changed += [f"codex:{n}" for n in sorted(set(cur) | set(want)) if cur.get(n) != want.get(n)]
+            if apply:
+                try:
+                    with open(cpath, encoding="utf-8") as f:
+                        text = f.read()
+                except FileNotFoundError:
+                    text = ""
+                code, _ = git(p, "check-ignore", "-q", ".mcp.json")
+                if code == 0 and not os.path.exists(cpath):
+                    ensure_ignored(p, ".codex/config.toml")
+                write_text(cpath, codex_rewrite(text, None, want))
+
+        # Claude: MCP no escopo local só o Claude vê
+        local = (((load_json(CLAUDE_JSON, {}) or {}).get("projects", {}).get(p) or {}).get("mcpServers") or {})
+        dup = sorted(n for n in local if n in src or n in ((load_json(GLOBAL_SRC, {}) or {}).get("mcpServers") or {}))
+        only = sorted(n for n in local if n not in dup)
+        if only:
+            warns.append(f"só o Claude vê (escopo local): {', '.join(only)}; mova pro .mcp.json")
+        if dup:
+            warns.append(f"cópia antiga no escopo local do Claude (vence a do projeto): {', '.join(dup)}")
+
+    if only_path is not None:
+        return changed
+    detail = []
+    if warns:
+        detail.append("; ".join(warns))
+    if notes:
+        detail.append(f"worktrees com Codex atrás da main (resolve no merge da main): {', '.join(notes)}")
+    status = "warn" if warns or (changed and not apply) else "ok"
+    if apply:
+        summary = f"{name}: " + (f"atualizado {', '.join(changed)}" if changed else "já alinhado")
+    else:
+        summary = f"{name}: " + (f"fora de sincronia: {', '.join(changed)}" if changed else "Claude, Codex e agy iguais")
+    if warns:
+        summary += f" · atenção: {warns[0]}" + (f" (+{len(warns) - 1})" if len(warns) > 1 else "")
+    rep.add(f"projeto.{name}", status, summary, " | ".join(detail) or None)
+
+
+# ---------------------------------------------------------------- main
+
+def main():
+    ap = argparse.ArgumentParser(description="Sincroniza MCPs entre Claude Code, Codex e agy.")
+    ap.add_argument("--check", action="store_true", help="só confere, não escreve nada")
+    ap.add_argument("--json", action="store_true", help="saída no formato de saúde do observer")
+    ap.add_argument("--here", action="store_true", help="só o arquivo do agy da pasta atual (hook)")
+    ap.add_argument("--only", help="só este projeto (nome da pasta principal)")
+    a = ap.parse_args()
+    cfg = sync_cfg()
+    projects = [os.path.expanduser(p) for p in cfg["projects"]]
+
+    if a.here:
+        code, top = git(os.getcwd(), "rev-parse", "--show-toplevel")
+        if code != 0:
+            return 0
+        code, common = git(top, "rev-parse", "--path-format=absolute", "--git-common-dir")
+        main_root = os.path.dirname(common) if code == 0 else top
+        if os.path.realpath(main_root) not in {os.path.realpath(p) for p in projects}:
+            return 0
+        try:
+            ch = plan_project(main_root, cfg, Report(), True, only_local=True, only_path=top)
+            if ch:
+                print("mcp-sync: MCPs do projeto atualizados pro agy (vale na próxima sessão do agy).")
+        except Exception as e:  # hook nunca pode travar a sessão
+            print(f"mcp-sync: {e}", file=sys.stderr)
+        return 0
+
+    apply = not a.check
+    rep = Report()
+    if not a.only:
+        plan_global(cfg, rep, apply)
+    for p in projects:
+        if a.only and os.path.basename(p) != a.only:
+            continue
+        if not os.path.isdir(p):
+            rep.add(f"projeto.{os.path.basename(p)}", "warn", f"{p} não existe mais")
+            continue
+        plan_project(p, cfg, rep, apply)
+
+    if a.json:
+        print(json.dumps([{"check": c, "status": s, "summary": m, **({"detail": d} if d else {}),
+                           **({"suggestion": "rode `mcp-sync` (ou peça pro agente) e confira o diff"} if s != "ok" else {})}
+                          for c, s, m, d in rep.items], ensure_ascii=False))
+    else:
+        icon = {"ok": "✅", "warn": "🟡", "crit": "🔴"}
+        for c, s, m, d in rep.items:
+            print(f"{icon[s]} {m}")
+            if d:
+                print(f"   {d}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

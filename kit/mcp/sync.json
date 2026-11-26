@@ -1,0 +1,30 @@
+{
+  "_doc": "Config do ~/.agents/bin/mcp-sync. projects: repositórios com .mcp.json próprio. overrides: ajuste por CLI no formato do .mcp.json (escopo 'global', '*' = todo projeto, ou nome da pasta do projeto).",
+  "projects": [],
+  "pluginProvided": {
+    "_doc": "MCP que o CLI já recebe por plugin próprio; o sync não duplica.",
+    "claude": [],
+    "codex": []
+  },
+  "codexGlobalKeep": [],
+  "overrides": {
+    "global": {
+      "codex": {
+        "chrome-devtools": {
+          "args": ["-y", "chrome-devtools-mcp@latest", "--userDataDir={{HOME}}/.cache/chrome-devtools-mcp/codex-profile"]
+        }
+      },
+      "agy": {
+        "chrome-devtools": {
+          "args": ["-y", "chrome-devtools-mcp@latest", "--userDataDir={{HOME}}/.cache/chrome-devtools-mcp/agy-profile"]
+        },
+        "ticktick": {
+          "headers": {
+            "Authorization": "Bearer ${AGY_TICKTICK_TOKEN}"
+          }
+        }
+      }
+    }
+  },
+  "agyGlobalKeep": []
+}

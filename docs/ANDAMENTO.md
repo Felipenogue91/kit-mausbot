@@ -9,8 +9,9 @@ Atualizado a cada unidade. Se o contexto for resumido, comece por aqui.
 3. TickTick (`kit/ticktick`): trava com msvcrt no Windows, diário e fuso pelo perfil, processo solto no Windows, comando `conferir`, fixtures de exemplo. 114 testes ok.
 4. Ciclo diário (`kit/ciclo`): medição própria por git + projeto.toml, check-ins, briefing; trava da Secretária lendo ticktick-listas.json. 21 testes ok.
 
+5. Hooks (`kit/hooks`: onde-estamos .sh/.ps1, adaptadores do agy .sh/.ps1) e MCP (`kit/bin/mcp-sync` sem quebrar em HOME zerado ou CLI ausente; `kit/mcp/global.json` com npx e {{HOME}}; sync.json sem projetos do dono).
+
 ## Falta
-5. hooks (sh + ps1), mcp-sync (HOME zerado, CLI ausente, Windows), global.json/sync.json.
 6. warp-sessao Mac e Windows (pesquisar docs do Warp e citar).
 7. instaladores (núcleo Python + instalar.sh, instalar-mac.sh, instalar.ps1), perfil.exemplo.toml, LEIA-ME.md.
 8. verificar-dados.sh; teste do instalador em HOME temporário com foto antes/depois; RESULTADO.md.
