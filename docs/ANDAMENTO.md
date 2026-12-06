@@ -26,3 +26,16 @@ Atualizado a cada unidade. Se o contexto for resumido, comece por aqui.
 - Chief of Staff no kit se chama "Maestro".
 - Ferramenta de generalização de uso único fica fora do repo (tem os termos literais).
 - Fotos do HOME real ficam fora do repo (pasta da tarefa, foto/). O ~/.claude.json muda sozinho com a sessão do Claude Code (pluginUsage do plugin do Warp): conferido por impressão digital de chaves.
+
+## v2: coerência com o manual do sistema de origem (2026-12-06)
+
+Feito, um commit por unidade, testes e `verificar-dados.sh` limpos a cada uma:
+1. Skills (9f84a13): Fable na mesma cota do plano e na mesma janela de 5 horas, sem crédito extra (só gasta uma fatia maior), inclusive na tabela do advisor; catálogo de modelos sem o Gemini 4 Argon e com o GPT-6 Astra; `revisar-memoria` sem modelo fixo de resumo.
+2. Warp (3dae5bb): cor da aba pelo programa (verde Codex, azul agy, amarelo Claude Code; `--cor` vale para todas as abas da tarefa), com 2 testes novos (14 no total); README com arquivos da etapa, como poupar contexto e o que o kit ainda não traz.
+3. Equipe (37778f3): chefe em Sonnet 5.5 alto para conversar (recomenda o Opus no Warp); campo `mcps` por bot; regras de conversa (uma recomendação por vez, chat novo perto de 150 mil tokens) e memória datada em `memory/<assunto>.md`; Content Intelligence e SEO sob demanda, SEO com rotina mensal; BRAIN em três passos.
+4. Automações (63c1a21): briefing da semana (segunda 07:10), boa noite (21:30, pausada) e conferência de SEO (dia 5, pausada); os seis campos das instruções, `[quiet]` e silêncio das 22:00 às 07:00. 9 automações.
+5. Documentação (c4cd602): manual genérico `docs/COMO-FUNCIONA.md`; LEIA-ME, AGENTS.md (tarefa nova = sessão nova), prompt 4 (contas extras fora do kit), MCPs por bot no app, vault em três passos e estado da nota, limite de 3 itens da medição no README do ciclo.
+
+Fica para o dono decidir:
+- Portar para o kit: contas extras e rodízio, vigia e passagem, paralelo e juntar, `warp-sessao mensagem` e `reabrir`, trava também no Codex.
+- `aprovacao: full` do chefe no `equipe.yaml` (o manual trata "acesso total" como descrição velha; o autoApprove já está desligado nele).
