@@ -1,6 +1,7 @@
 <!-- Escolha de programa, modelo, esforço e (só Claude Code) advisor para abrir sessão no Warp (3 ou 4 passos numa janela).
      Advisor: quando ligar e qual, skill ~/.agents/skills/advisor-por-tarefa; REC.advisor diz o recomendado por modelo.
-     Por tarefa, troque só REC. Modelos e esforços: fichas em ~/.agents/skills/prompt-por-modelo/modelos e ~/.codex/models_cache.json (só os atuais: fora os que a descrição chama de "Previous generation" ou "Legacy"). -->
+     Por tarefa, troque só REC. Modelos e esforços: fichas em ~/.agents/skills/prompt-por-modelo/modelos e ~/.codex/models_cache.json (só os atuais: fora os que a descrição chama de "Previous generation" ou "Legacy"; o GPT-6 Astra fica como alternativa anterior do Astra, tire se não quiser).
+     Custo: todos os modelos do Claude Code, Fable inclusive, usam a mesma cota do plano e a mesma janela de 5 horas; o Fable só gasta uma fatia maior. -->
 <div id="app"></div>
 <style>
   #app{font-family:var(--font-sans);color:var(--color-text-primary);padding:4px 2px}
@@ -26,7 +27,7 @@ const REC = {
 // advisor do Claude Code: mesmo nível ou acima do principal; Haiku não aconselha; Fable só aceita Fable
 const NIVEL = {haiku:0,sonnet:1,opus:2,fable:3};
 const ADVISORS = [["Opus","opus","o par padrão oficial; entra no plano, quando trava e antes do fim · cota do plano"],
-  ["Fable","fable","o mais forte · gasta créditos extras"],
+  ["Fable","fable","o mais forte, só se pedir · mesma cota do plano, fatia maior"],
   ["Sonnet","sonnet","segunda opinião barata, pega deslizes de rotina · cota do plano"]];
 function advisorsDe(m){const n=NIVEL[m[1]];if(n==null)return [];
   return ADVISORS.filter(a=>m[1]==="fable"?a[1]==="fable":NIVEL[a[1]]>=n);}
@@ -38,19 +39,19 @@ const MODELOS = {
   "Claude Code":[
     ["Opus 5.5","opus","o ponto de partida, forte em código longo e revisão · cota do plano",C5,"medium"],
     ["Sonnet 5.5","sonnet","o melhor equilíbrio entre velocidade e inteligência, para código bem especificado",C5,"high"],
-    ["Fable 5.2","fable","o mais forte, para raciocínio pesado e tarefa longa · gasta créditos extras",C5,"high"],
+    ["Fable 5.2","fable","o mais forte, para raciocínio pesado quando o ganho justifica · mesma cota do plano, fatia maior",C5,"high"],
     ["Haiku 5.5","haiku","o mais rápido e barato, para tarefas curtas",C5,"medium"]],
   "Codex":[
     ["GPT-6.2 Sol","gpt-6.2-sol","o do dia a dia, padrão do Codex · ¼ do preço do Astra",C6,"low"],
     ["GPT-6.2 Astra","gpt-6.2-astra","o mais capaz da OpenAI, para o mais difícil · custa 4x o Sol",C6,"low"],
+    ["GPT-6 Astra","gpt-6-astra","geração anterior do Astra, alternativa para código complexo",C6,"low"],
     ["GPT-6.1 Terra","gpt-6.1-terra","bom com imagem e uso do computador",C6,"low"],
     ["GPT-6 Luna","gpt-6-luna","rápido e barato, para tarefas fáceis",C5,"medium"]],
   "Agy":[
     ["Hydrogen","hydrogen","o mais barato, para o código do dia a dia",["low","medium","high","xhigh"],"high"],
     ["Neon","neon","qualidade de ponta e rápido · padrão do Agy",["low","medium","high","xhigh"],"high"],
     ["Carbon","carbon","o mais forte do Google, mais lento e gasta mais cota",["low","medium","high"],"medium"],
-    ["Orquestrador","orquestrador","Neon planeja e Hydrogen executa · esforço fixo",[],null],
-    ["Argon","argon","sai do Agy em 30/11",["low","medium","high"],"high"]]
+    ["Orquestrador","orquestrador","Neon planeja e Hydrogen executa · esforço fixo",[],null]]
 };
 let passo=1, prog=null, mod=null, esf=null, adv=null;
 function total(){return prog==="Claude Code"?4:3;}

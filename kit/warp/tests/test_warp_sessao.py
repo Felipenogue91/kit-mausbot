@@ -120,6 +120,34 @@ class TestFluxoMacWindows(Base):
         d.update(kw)
         return argparse.Namespace(**d)
 
+    def test_cor_padrao_pelo_programa(self):
+        import tomllib
+        uris = []
+        with mock.patch.object(self.m, "SISTEMA", "mac"), \
+                mock.patch.object(self.m, "abrir_uri", side_effect=uris.append), \
+                mock.patch.object(self.m, "titulos_das_janelas", return_value=["1 · pesquisa · Refatorar menu"]), \
+                mock.patch.object(self.m, "focar_por_titulo", return_value=True):
+            self.m.abrir(self.ns(modelo="sol", cor=None, etapas=None))
+            run = sorted((self.home / "Workspace" / "runs").glob("*-refatorar-menu"))[-1]
+            meta = json.loads((run / "tarefa.json").read_text())
+            self.assertEqual((meta["cor"], meta["cor_fixa"]), ("green", False))
+            self.m.etapa(argparse.Namespace(run=str(run), nome="revisao", briefing=None, cmd_teste="echo oi",
+                                            modelo="haiku", esforco=None, cli=None, advisor=None))
+        aba = tomllib.loads((self.home / "warp-dados" / "tab_configs" / "mausbot_aba.toml").read_text())
+        self.assertEqual(aba["color"], "yellow")  # etapa no Claude Code: amarelo, mesmo numa tarefa do Codex
+
+    def test_cor_escolhida_vale_para_todas_as_abas(self):
+        import tomllib
+        with mock.patch.object(self.m, "SISTEMA", "mac"), mock.patch.object(self.m, "abrir_uri"), \
+                mock.patch.object(self.m, "titulos_das_janelas", return_value=["1 · tarefa · Refatorar menu"]), \
+                mock.patch.object(self.m, "focar_por_titulo", return_value=True):
+            self.m.abrir(self.ns(modelo="sol", cor="red", etapas=None))
+            run = sorted((self.home / "Workspace" / "runs").glob("*-refatorar-menu"))[-1]
+            self.m.etapa(argparse.Namespace(run=str(run), nome="revisao", briefing=None, cmd_teste="echo oi",
+                                            modelo="haiku", esforco=None, cli=None, advisor=None))
+        aba = tomllib.loads((self.home / "warp-dados" / "tab_configs" / "mausbot_aba.toml").read_text())
+        self.assertEqual(aba["color"], "red")
+
     def test_tarefa_e_etapa_sem_digitar_nada(self):
         uris, foco = [], []
         with mock.patch.object(self.m, "SISTEMA", "mac"), \

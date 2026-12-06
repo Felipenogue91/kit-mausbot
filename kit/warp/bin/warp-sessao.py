@@ -27,7 +27,7 @@ Uso:
                     [--briefing ARQ] [--modelo MODELO] [--esforco low|medium|high|xhigh|max]
                     [--cli claude|codex|agy] [--modo plan|auto|accept-edits]
                     [--advisor opus|fable|sonnet|ID]
-                    [--sem-confirmacao | --com-confirmacao] [--cor blue]   imprime a pasta da tarefa
+                    [--sem-confirmacao | --com-confirmacao] [--cor COR]   imprime a pasta da tarefa
   warp-sessao etapa RUN NOME [--briefing ARQ] [--modelo M] [--esforco E] [--cli C] [--advisor A|off]
   warp-sessao liberar RUN ETAPA --briefing ARQ                ETAPA = número (2) ou nome (plano)
   warp-sessao teste                                           2 tarefas de mentira, não gasta sessão
@@ -87,16 +87,17 @@ MODELOS = {  # apelido -> (cli, id). Ids conferidos em 2026-11-23 (claude --help
     "neon": ("agy", "gemini-4-neon"),
     "hydrogen": ("agy", "gemini-4-hydrogen"),
     "carbon": ("agy", "gemini-4-carbon"),
-    "argon": ("agy", "gemini-4-argon"),  # sai do agy em 30/11/2026
     "orquestrador": ("agy", "gemini-pro-orchestrator-neon"),
 }
 ESFORCOS = ["low", "medium", "high", "xhigh", "max"]
 # no agy o esforço vai no id do modelo (gemini-4-neon-high); teto e padrão por modelo (agy models, 2026-11-23)
 AGY_ESFORCO = {"gemini-4-neon": ("xhigh", "high"), "gemini-4-hydrogen": ("xhigh", "high"),
-               "gemini-4-carbon": ("high", "medium"), "gemini-4-argon": ("high", "high")}
+               "gemini-4-carbon": ("high", "medium")}
 # advisor (Claude Code): mesmo nível ou acima do principal; Haiku nunca aconselha; o Fable só aceita o Fable
 NIVEL = {"haiku": 0, "sonnet": 1, "opus": 2, "fable": 3}
 CORES = {"black", "red", "green", "yellow", "blue", "magenta", "cyan", "white"}
+# cor padrão da aba pelo programa; o Warp só aceita as 8 cores ANSI do tema
+COR_POR_CLI = {"codex": "green", "agy": "blue", "claude": "yellow"}
 
 
 def familia(ident: str) -> str | None:
@@ -696,13 +697,14 @@ def abrir(a) -> None:
         sys.exit(f"a pasta não existe: {pasta}")
     if pasta == HOME:  # o Claude Code nunca guarda confiança na pasta pessoal: perguntaria toda vez
         sys.exit("não abro tarefa na pasta pessoal; use a pasta do projeto (ou ~/Workspace)")
-    cor = a.cor if a.cor in CORES else "blue"
     etapas = [e.strip() for e in (a.etapas or "tarefa").split(",") if e.strip()]
     carimbo = dt.datetime.now().strftime("%Y-%m-%d-%H%M%S")
     cli, modelo, esforco = resolver(a.modelo, a.cli, a.esforco)  # valida tudo antes de criar a pasta
     if a.modo and cli != "agy":
         sys.exit("--modo só vale para o agy")
     advisor = resolver_advisor(cli, modelo, getattr(a, "advisor", None))
+    cor_fixa = a.cor in CORES  # --cor vale para todas as abas da tarefa; sem ele, a cor sai do programa
+    cor = a.cor if cor_fixa else COR_POR_CLI.get(cli, "blue")
     sem_conf = a.sem_confirmacao
     if not sem_conf and not getattr(a, "com_confirmacao", False) and cli == "claude" and worktree_isolado(pasta):
         sem_conf = "auto"  # worktree próprio roda sem pedir permissão, com a trava
@@ -710,7 +712,7 @@ def abrir(a) -> None:
     run_dir.mkdir(parents=True)
     meta = {"grupo": a.grupo, "pasta": str(pasta), "etapas": etapas, "cli": cli, "modelo": modelo,
             "esforco": esforco, "advisor": advisor, "modo": a.modo, "sem_confirmacao": sem_conf, "cor": cor,
-            "sistema": SISTEMA}
+            "cor_fixa": cor_fixa, "sistema": SISTEMA}
     unica = len(etapas) == 1
     abas = [aba_etapa(meta, run_dir, i, e, unica, getattr(a, "cmd_teste", None)) for i, e in enumerate(etapas, 1)]
     meta["titulos"] = [x["title"] for x in abas]
@@ -755,7 +757,7 @@ def etapa(a) -> None:
     if a.briefing:
         escrever_briefing(run_dir, run_dir / f"{n}-{slug(a.nome)}",
                           Path(a.briefing).expanduser().read_text(encoding="utf-8"))
-    cor = meta.get("cor", "blue")
+    cor = meta.get("cor", "blue") if meta.get("cor_fixa") else COR_POR_CLI.get(cfg["cli"], meta.get("cor", "blue"))
     with Trava():
         if SISTEMA != "linux":
             aba_na_tarefa(meta, aba, cor)
@@ -823,7 +825,7 @@ def main() -> None:
     p.add_argument("--sem-confirmacao", action="store_true")
     p.add_argument("--com-confirmacao", action="store_true",
                    help="pede permissão mesmo em worktree próprio (o padrão lá é sem, com a trava)")
-    p.add_argument("--cor", default="blue")
+    p.add_argument("--cor", help="padrão: pelo programa (codex verde, agy azul, claude amarelo)")
     p.set_defaults(f=abrir)
     p = sub.add_parser("etapa")
     p.add_argument("run")
