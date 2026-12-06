@@ -33,7 +33,7 @@ class TestTextos(unittest.TestCase):
             import yaml
         except ImportError:
             self.skipTest("sem PyYAML")
-        for f, chave, n in (("equipe.yaml", "bots", 10), ("automacoes.yaml", "automacoes", 6)):
+        for f, chave, n in (("equipe.yaml", "bots", 10), ("automacoes.yaml", "automacoes", 9)):
             txt = (RAIZ / f).read_text(encoding="utf-8")
             self.assertEqual(len(yaml.safe_load(txt)[chave]), n)
             for c in CAMPOS:
