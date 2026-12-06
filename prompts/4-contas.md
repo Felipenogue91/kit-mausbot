@@ -4,6 +4,8 @@ Antes: rode o instalador e os prompts 1 a 3.
 
 Cole o texto abaixo no MausBot, na conversa com o bot padrão. Ele confere o que está ligado e pede para você entrar nas contas. Senha você digita só na tela de login de cada serviço, nunca no chat.
 
+Uma conta por programa basta. Várias contas do mesmo programa, com rodízio de cota, não fazem parte do kit (veja `docs/COMO-FUNCIONA.md`, seção 9).
+
 ---
 
 ```

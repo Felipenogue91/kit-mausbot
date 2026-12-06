@@ -3,7 +3,7 @@
 Duas peças, sem IA e sem depender de outro programa:
 
 1. **`ciclo-diario` (06:15, agendado pelo instalador como `kit-ciclo-diario`)**: mede os repositórios de `[ciclo].projetos` do perfil e grava a pasta do dia em `~/.local/state/ciclo-diario/AAAA-MM-DD/` (`status.json`, `medicao.json`, `lista.json`, `briefing.md`).
-2. **`ciclo-secretaria` (06:20, chamado pela Secretária no MausBot)**: a trava. A Secretária lê o TickTick e propõe um plano; o script confere o plano contra as regras (no máximo 5 no Hoje, só tarefa sem data ganha a data de hoje, nada é apagado, só o Inbox é triado) e diz exatamente o que aplicar. Depois confere o resultado e grava `recibo.json`, que o briefing das 07:00 lê.
+2. **`ciclo-secretaria` (06:20, chamado pela Secretária no MausBot)**: a trava. A Secretária lê o TickTick e propõe um plano; o script confere o plano contra as regras (no máximo 5 no Hoje, e até 3 delas vindas da medição; só tarefa sem data ganha a data de hoje, nada é apagado, só o Inbox é triado) e diz exatamente o que aplicar. Depois confere o resultado e grava `recibo.json`, que o briefing das 07:00 lê.
 
 ## O que a medição olha
 

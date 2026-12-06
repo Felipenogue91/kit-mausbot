@@ -15,7 +15,7 @@ Perfil completo (feito com a skill distilly): ~/.distilly/owner/profile.md
 - Não fundir repositórios, pastas ou schemas de projetos diferentes por conta própria. O AGENTS.md de cada projeto diz com quem ele conversa.
 - Explicação: versão simples primeiro. Se {{NOME}} disser que não entendeu, simplificar, não alongar.
 - Trabalho longo: dividir em unidades. A cada unidade concluída, atualizar o arquivo de estado da branch (`docs/estado/<branch>.md`, com `/` do nome virando `-`; criar se não existir, no modelo abaixo) e fazer commit quando o projeto permitir. Onde commit exige aprovação, o arquivo fica no disco e entra no próximo commit aprovado. Projeto que já tem arquivo de estado próprio continua com ele; o da branch só aponta para lá.
-- Ao concluir uma tarefa inteira (não uma etapa dela), terminar a resposta com uma linha sugerindo `/clear` para a próxima começar com contexto limpo.
+- Ao concluir uma tarefa inteira (não uma etapa dela), terminar a resposta com uma linha sugerindo `/clear` para a próxima começar com contexto limpo. Tarefa nova = sessão nova; etapa nova recebe só o caminho do resultado da anterior.
 - "Onde paramos": olhar o arquivo de estado da branch e o git do worktree atual antes de qualquer memória. Se houver mais de uma frente aberta, perguntar qual.
 - Usar as ferramentas que o projeto declara (navegador, MCPs) antes de pedir teste manual ou print.
 - Projetos ficam em `{{PROJETOS}}`. Sessões de código abertas pelo MausBot ficam em `{{HOME}}/Workspace/runs/`.

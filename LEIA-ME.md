@@ -48,7 +48,7 @@ Abra a pasta `prompts/` e cole cada texto no MausBot, na conversa com o bot padr
 
 1. `1-perfil.md`: o MausBot entrevista você e monta o seu perfil (precisa da skill distilly; ele avisa como instalar).
 2. `2-equipe.md`: cria os bots a partir do `equipe.yaml`. Os opcionais (time de conteúdo e vault de notas) ele pergunta.
-3. `3-automacoes.md`: cria as rotinas da manhã, o briefing e a revisão mensal da memória.
+3. `3-automacoes.md`: cria as rotinas da manhã, o briefing do dia e o da semana, a triagem do vault e a revisão mensal da memória. Boa noite e a conferência mensal de SEO vêm pausadas: ele pergunta se você quer ligar.
 4. `4-contas.md`: conecta o TickTick e o e-mail e confere se tudo está funcionando.
 
 Senha você digita só na tela de login de cada serviço, nunca no chat.
@@ -56,6 +56,8 @@ Senha você digita só na tela de login de cada serviço, nunca no chat.
 ## Passo 4: conferir no dia seguinte
 
 Na manhã seguinte, por volta das 07:00, o chefe da equipe manda o briefing do dia. Se não chegar, rode `kit-status` no terminal: ele mostra o que está agendado e se a medição rodou.
+
+Para entender como as peças conversam depois de instaladas (quem faz o quê, o dia, a memória, o que pede o seu ok), leia `docs/COMO-FUNCIONA.md`.
 
 ## O que vem no kit
 
@@ -65,6 +67,7 @@ Na manhã seguinte, por volta das 07:00, o chefe da equipe manda o briefing do d
 | `equipe.yaml` | os bots e as instruções de cada um |
 | `automacoes.yaml` | as rotinas automáticas |
 | `prompts/` | os 4 textos para colar no MausBot |
+| `docs/COMO-FUNCIONA.md` | o manual do sistema depois de instalado |
 | `kit/skills/` | habilidades extras dos agentes (escrever briefing por modelo, advisor, débito técnico, revisar memória, voz da marca) |
 | `kit/skills/TERCEIROS.md` | skills de outras pessoas e de onde instalar |
 | `kit/warp/` | o `warp-sessao`, que abre sessões de código no Warp |

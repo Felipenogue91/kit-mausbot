@@ -9,8 +9,10 @@ No sistema de origem também rodam estes. Acrescente em `~/.agents/mcp/global.js
 "repowise": { "type": "stdio", "command": "repowise", "args": ["mcp", "--transport", "stdio"] }
 ```
 
-- **ai-memory**: memória de longo prazo dos agentes (a skill `revisar-memoria` depende dele). O instalador do ai-memory sobe o servidor local na porta 49374.
+- **ai-memory**: memória de longo prazo dos agentes (a skill `revisar-memoria` depende dele). O instalador do ai-memory sobe o servidor local na porta 49374. Nos terminais, Claude Code e Codex gravam pelos ganchos; no MausBot o bot consulta e grava pela ferramenta, e cada chamada informa o workspace (`default`) e o nome exato do projeto.
 - **repowise**: mapa do código de cada repositório.
+
+**No MausBot** os MCPs se ligam por bot: o app carrega só os escolhidos para cada um, o que poupa contexto. O campo `mcps` do `equipe.yaml` traz a sugestão (ticktick no chefe e na Secretária, chrome-devtools e context7 no Dev e no QA, ai-memory em todos se estiver instalado).
 
 Segredos (tokens de MCP) vão em `~/.agents/mcp/secrets.env`, uma linha `NOME=valor` por segredo, com permissão só para você. O `mcp-sync` troca `${NOME}` pelo valor na hora de gerar a config de cada CLI. Esse arquivo nunca entra em git.
 
