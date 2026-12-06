@@ -11,7 +11,7 @@ O prompt certo depende do modelo e do esforço. Esta skill é um roteador: leia 
 
 1. **Defina o modelo e o esforço.** Use o que {{NOME}} pediu. Se ele não disse, pergunte antes de abrir a sessão, numa janela só (conteúdo e formato abaixo):
    - **Programa:** Claude Code, Codex ou agy. A legenda diz qual você recomenda e por quê, numa linha, e o recomendado leva "(recomendado)".
-   - **Modelo:** o recomendado primeiro e o esforço no nome (ex.: "Opus 5.5 · alto (recomendado)"). Claude Code: Opus 5.5, Sonnet 5.5, Fable 5.2, Haiku 5.5. Codex: Sol, Astra. agy: Neon, Hydrogen, Carbon, Orquestrador (e Argon até 30/11/2026). Os outros usam o esforço padrão da tabela. A legenda lembra que ele pode digitar outro esforço.
+   - **Modelo:** o recomendado primeiro e o esforço no nome (ex.: "Opus 5.5 · alto (recomendado)"). Claude Code: Opus 5.5 (médio), Sonnet 5.5 (alto), Haiku 5.5 (médio), Fable 5.2 (alto). Codex: GPT-6.2 Sol, GPT-6.2 Astra, GPT-6 Astra (alternativa anterior) e GPT-6.1 Terra, os quatro em baixo, e GPT-6 Luna em médio. agy: Hydrogen (alto), Neon (alto), Carbon (médio), Orquestrador (fixo). O Argon saiu do agy em 30/11/2026. Confira a disponibilidade na conta: o esforço recomendado para a tarefa pode diferir do padrão. Os outros usam o esforço padrão da tabela. A legenda lembra que ele pode digitar outro esforço.
    - Formato: uma janela só, em sequência, feita com a página pronta `~/.agents/warp/escolher-modelo.html` (mostrada no chat como página, não como caixa de botões). Troque só o objeto REC do topo, com o programa e o modelo recomendados e o motivo. São 3 passos na mesma janela, mais um no Claude Code: 1 programa; 2 só os modelos daquele programa, sem esforço no nome; 3 só os esforços daquele modelo, com o recomendado e o padrão marcados; 4 (só Claude Code) o advisor. "Voltar" em cada passo. O Orquestrador pula o passo 3 (esforço fixo). A resposta chega como "Abrir sessão: <programa> · <modelo> (<id>) · esforço <nível> (<low…ultra>)". A caixa de botões comum não serve: não filtra a segunda lista pela primeira e não volta depois de respondida.
    - A descrição de cada modelo e o motivo da recomendação vêm da linha "Perfil" do arquivo dele em `modelos/` (ou do fornecedor), lida antes de montar a janela. Nunca de memória: em 24/11/2026 o Carbon saiu como "o mais leve" quando é o mais forte. Todo modelo da janela tem descrição, no mesmo formato (para que serve · custo); antes de mostrar, confira que nenhuma ficou vazia (em 24/11 o Sonnet saiu sem).
    - A lista de modelos de cada programa sai do que está instalado, não da tabela abaixo: Codex em `~/.codex/models_cache.json` (os de visibility "list", menos os que a própria descrição chama de "Previous generation" ou "Legacy"; o esforço padrão é o default_reasoning_level de cada um), agy nas opções do próprio agy. O warp-sessao aceita o id completo (ex.: `--modelo gpt-6.1-terra`).
@@ -24,6 +24,8 @@ O prompt certo depende do modelo e do esforço. Esta skill é um roteador: leia 
 
 ## Tabela de modelos
 
+Custo: no Claude Code todos os modelos usam a mesma cota do plano e a mesma janela de 5 horas, sem crédito extra. O Fable só gasta uma fatia maior dela, por isso a recomendação padrão é o Opus e o Fable entra quando a qualidade a mais compensa.
+
 | Apelido no warp-sessao | Terminal | Arquivo | Esforço padrão | Teto útil |
 | --- | --- | --- | --- | --- |
 | fable | claude | modelos/fable-5-2.md | high | high (xhigh/max só com ganho medido) |
@@ -32,11 +34,11 @@ O prompt certo depende do modelo e do esforço. Esta skill é um roteador: leia 
 | haiku | claude | modelos/haiku-5-5.md | medium | high |
 | sol | codex | modelos/gpt-6-2-sol.md | medium | high |
 | astra | codex | modelos/gpt-6-2-astra.md | medium | high/xhigh |
+| gpt-6.1-terra, gpt-6-luna, gpt-6-astra (id completo) | codex | fornecedores/openai.md | o do models_cache.json | high |
 | neon | agy | modelos/gemini-4-neon.md | high | high (xhigh só se high falhar) |
 | hydrogen | agy | modelos/gemini-4-hydrogen.md | high | high |
 | carbon | agy | modelos/gemini-4-carbon.md | medium | high |
 | orquestrador | agy | fornecedores/google-agy.md | fixo | fixo |
-| argon (sai do agy em 30/11/2026) | agy | fornecedores/google-agy.md | high | high |
 
 Claude dentro do agy segue o arquivo do modelo Claude, não o do Gemini.
 

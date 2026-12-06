@@ -43,5 +43,5 @@ Para o observador: se uma página mudar depois da data, ou se uma lista de model
 ## Lacunas conhecidas
 - OpenAI: não há texto oficial completo dos blocos; os arquivos trazem paráfrases com as frases oficiais entre aspas.
 - Google: não há guia de comportamento por modelo do Gemini 4; as regras de texto vêm da seção do Gemini 3.
-- Gemini 4 Argon e Gemini 3.8 Flash saem do agy em 30/11/2026: o Argon fica sem arquivo de propósito.
+- Gemini 4 Argon e Gemini 3.8 Flash saíram do agy em 30/11/2026: o Argon fica sem arquivo de propósito.
 - agy: comando com barra no início de um prompt `-i` ainda não testado.

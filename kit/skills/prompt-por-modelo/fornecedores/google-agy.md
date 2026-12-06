@@ -33,6 +33,6 @@ Modos: `plan` analisa e esboça antes de escrever; `auto` aprova edições e rod
 
 ## Modelos sem arquivo próprio
 
-- **Gemini 4 Argon:** sai do agy em 30/11/2026, junto com o Gemini 3.8 Flash. Até lá: low, medium e high (sem xhigh). Para tarefa nova, prefira o Carbon (mais profundo) ou o Neon (mais rápido).
-- **Orchestrator:** o padrão recomendado pelo agy para o dia a dia. Um modelo grande planeja e revisa (Neon, Carbon ou Argon) e o Hydrogen implementa. `gemini-pro-orchestrator` usa o Carbon; o apelido `orquestrador` do warp-sessao usa o Neon. Esforço fixo: não passe `--esforco`. Briefing com objetivo, contexto e pronto; deixe a divisão do trabalho com ele.
+- **Gemini 4 Argon:** saiu do agy em 30/11/2026, junto com o Gemini 3.8 Flash. Para tarefa nova, use o Carbon (mais profundo) ou o Neon (mais rápido).
+- **Orchestrator:** o padrão recomendado pelo agy para o dia a dia. Um modelo grande planeja e revisa (Neon ou Carbon) e o Hydrogen implementa. `gemini-pro-orchestrator` usa o Carbon; o apelido `orquestrador` do warp-sessao usa o Neon. Esforço fixo: não passe `--esforco`. Briefing com objetivo, contexto e pronto; deixe a divisão do trabalho com ele.
 - **Claude dentro do agy:** use o arquivo do modelo Claude.

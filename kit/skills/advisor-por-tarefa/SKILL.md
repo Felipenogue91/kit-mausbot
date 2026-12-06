@@ -15,7 +15,7 @@ Base: a página oficial da API (lida em 25/11/2026), de onde vêm os blocos em i
 2. **Decida pela tabela abaixo**, com o modelo principal que a prompt-por-modelo recomendou.
 3. **Diga a recomendação na mesma linha do modelo** (ex.: "Sonnet 5.5 · alto + advisor Opus: refatoração longa e bem descrita, o Opus entra só no plano e no fim, gasta menos cota que Opus o tempo todo"). Na janela de escolha, o passo 4 mostra só os advisors que o principal aceita.
 4. **Se ligar, ponha no briefing o bloco do principal** (seção "Bloco do briefing").
-5. **Abra com `--advisor`** no warp-sessao. Use o flag e não o `/advisor` dentro da sessão: o `/advisor` grava o advisor como padrão global e passa a valer em todas as sessões.
+5. **Abra com `--advisor`** no warp-sessao. Use o flag e não o `/advisor` dentro da sessão: o `/advisor` grava o advisor como padrão global e passa a valer em todas as sessões. Se isso já aconteceu, apague a chave do advisor em `~/.claude/settings.json` para voltar a escolher por sessão.
 6. **No fim, confira se ele foi chamado** (seção "Conferir").
 
 ## Tabela de decisão
@@ -24,15 +24,15 @@ Vá de cima para baixo. A primeira linha que bater decide.
 
 | Situação | Decisão |
 | --- | --- |
-| Tarefa curta: uma pergunta, um ajuste, poucas etapas, ou cada passo segue direto do resultado anterior | Sem advisor |
+| Tarefa curta ou linear: uma pergunta, um ajuste, poucas etapas, ou cada passo segue direto do resultado anterior | Sem advisor |
 | Todo passo exige raciocínio pesado (arquitetura nova, depuração difícil do começo ao fim) | Sem advisor. Suba o modelo principal |
-| Tarefa longa e bem descrita, com a maioria dos passos mecânica, mas em que o plano decide o resultado (refatoração grande, migração, feature em vários arquivos, mapear e editar muitos arquivos) | **Sonnet 5.5 + advisor Opus**. É o par padrão oficial e gasta menos cota que o Opus o tempo todo |
-| Tarefa longa e repetitiva, de baixo risco (renomear em massa, aplicar o mesmo padrão em muitos arquivos, varredura de pesquisa) | Haiku 5.5 + advisor Opus. Teste antes de confiar: o guia oficial só lista o Haiku 4.5 |
-| O principal já é o Opus (o padrão) | Sem advisor, salvo no caso abaixo |
-| Opus em tarefa longa de alto risco, em que uma segunda opinião vale o custo (banco de produção, autenticação, pagamento, segurança, sessão sem supervisão com `--sem-confirmacao`) | Opus + advisor Opus. Diga a {{NOME}} que cada chamada relê a conversa inteira na cota |
-| Uma etapa travou de novo pelo mesmo motivo (erro que se repete, abordagem que não converge) | Na próxima etapa, ligue o advisor no mesmo modelo ou acima. Ele vê todas as tentativas |
-| Advisor Fable | Só se {{NOME}} pedir. Gasta créditos extras. Se a conta ainda pedir o aceite de créditos, o Claude Code não grava o Fable como advisor e manda usar `/model fable` primeiro |
-| Principal Fable | Sem advisor. Só o Fable aconselha o Fable, e os dois gastam créditos |
+| Execução longa e bem descrita, com a maioria dos passos mecânica, mas em que o plano decide o resultado (refatoração grande, migração, feature em vários arquivos, mapear e editar muitos arquivos) | **Sonnet 5.5 + advisor Opus**. É o par padrão oficial e gasta menos cota que o Opus o tempo todo |
+| Execução longa e repetitiva, de baixo risco (renomear em massa, aplicar o mesmo padrão em muitos arquivos, varredura de pesquisa) | Haiku 5.5 + advisor Opus, com um teste pequeno antes de confiar: o guia oficial só lista o Haiku 4.5 |
+| Tarefa longa de alto risco (banco de produção, autenticação, pagamento, segurança, sessão sem supervisão com `--sem-confirmacao`) | O Opus costuma trabalhar sozinho. Se uma segunda opinião valer o custo, Opus + advisor Opus. Diga a {{NOME}} que cada chamada relê a conversa inteira na cota |
+| O principal já é o Opus, fora do caso acima | Sem advisor |
+| A mesma abordagem travou de novo (erro que se repete, abordagem que não converge) | Na próxima etapa, ligue o advisor no mesmo modelo ou acima: ele vê todas as tentativas. Se a parte difícil for previsível, dê a ela uma etapa própria com um modelo mais forte |
+| Advisor Fable | Só se {{NOME}} pedir. Roda na mesma cota do plano e na mesma janela de 5 horas, sem crédito extra, mas cada chamada gasta uma fatia maior dela |
+| Principal Fable | Sem advisor. Só o Fable aconselha o Fable, e ele costuma trabalhar sozinho |
 
 Alternativa a considerar antes do advisor: **etapas com modelos diferentes** (`warp-sessao etapa ... --modelo`). Se a parte difícil é um bloco claro, como pesquisa e plano no começo, uma etapa em Opus e outra em Sonnet resolve sem o custo de reler a conversa a cada chamada. O advisor é melhor quando não dá para prever em que ponto da tarefa vai aparecer a decisão difícil.
 
@@ -45,13 +45,14 @@ O advisor precisa ser do mesmo nível ou acima do principal. Par inválido não 
 | Sonnet 5.5 | Opus (recomendado), Fable, Sonnet | Sonnet + Opus rodou |
 | Haiku 5.5 | Opus, Fable, Sonnet | Haiku + Opus rodou sem aviso |
 | Opus 5.5 | Opus, Fable | Opus + Sonnet foi recusado ("cannot advise") |
-| Fable 5.2 | Só Fable | Não testado (gasta créditos) |
+| Fable 5.2 | Só Fable | Não testado (gasta uma fatia maior da cota) |
 
 Haiku nunca é advisor.
 
 ## Custo no plano
 
 - Cada chamada relê a conversa inteira, sem cache, e conta na cota do plano. Em sessão longa, cada chamada sai cara. O que economiza é o principal mais barato nos passos mecânicos.
+- Todos os modelos do Claude Code, Fable inclusive, usam a mesma cota do plano e a mesma janela de 5 horas, sem crédito extra. O que muda é o tamanho da fatia: Fable gasta mais que Opus, que gasta mais que Sonnet.
 - Uma resposta típica do advisor tem de 400 a 700 tokens de texto, ou de 1.400 a 1.800 tokens com raciocínio.
 - Advisor ligado não quer dizer advisor usado: o principal pode nunca chamar.
 - Ligar o advisor não invalida o cache do principal. Trocar de modelo com `/model` invalida.
@@ -99,7 +100,7 @@ O contrato do warp-sessao já manda salvar o RESULTADO.md antes de terminar. Iss
 `warp-sessao abrir --grupo "Tema" --pasta <projeto> --modelo sonnet --esforco high --advisor opus`
 
 - `--advisor opus|fable|sonnet` ou o id completo. Só com o Claude Code: com codex ou agy, o warp-sessao recusa.
-- `warp-sessao etapa <tarefa> <nome> --advisor opus` liga o advisor só naquela etapa. `--advisor off` desliga numa etapa que herdaria da tarefa.
+- `warp-sessao etapa <tarefa> <nome> --advisor opus` liga o advisor só naquela etapa. `--advisor off` tira, numa etapa nova, o advisor que ela herdaria da tarefa.
 - O warp-sessao checa o par antes de abrir e recusa par inválido, em vez de deixar a sessão rodar sem advisor sem avisar.
 
 ## Conferir
