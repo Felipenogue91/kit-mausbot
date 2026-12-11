@@ -17,7 +17,7 @@ import xml.etree.ElementTree as ET
 from pathlib import Path
 
 RAIZ = Path(__file__).resolve().parent.parent
-CAMPOS = {"NOME", "PROJETOS", "HOME", "FRENTES", "FUSO", "IDIOMA", "VAULT", "CHEFE"}
+CAMPOS = {"NOME", "PROJETOS", "HOME", "FRENTES", "FUSO", "IDIOMA", "VAULT", "CHEFE", "SILENCIO"}
 
 
 class TestTextos(unittest.TestCase):
@@ -60,6 +60,16 @@ class TestInstalador(unittest.TestCase):
                             str(home / "perfil.toml"), "--sem-mcp-sync"], env=env, capture_output=True, text=True,
                            timeout=120)
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        manifesto = json.loads((home / ".config/kit-mausbot/instalado.json").read_text())
+        self.assertTrue(manifesto["agendamento"])
+        self.assertTrue(all(Path(a).is_file() and "mausbot" not in Path(a).name for a in manifesto["agendamento"]))
+        self.assertTrue((home / ".config/kit-mausbot/conhecer.md").is_file())
+        s = json.loads((home / ".claude/settings.json").read_text())
+        self.assertEqual(s["autoCompactWindow"], 200000)
+        self.assertEqual((home / ".agents/AGENTS.md").read_bytes(), (home / ".codex/AGENTS.md").read_bytes())
+        self.assertEqual((home / ".agents/AGENTS.md").read_bytes(), (home / ".gemini/GEMINI.md").read_bytes())
+        self.assertEqual((home / ".agents/skills/prompt-por-modelo/SKILL.md").read_bytes(),
+                         (home / ".gemini/skills/prompt-por-modelo/SKILL.md").read_bytes())
         return home, r.stdout
 
     def sem_campos(self, home):
@@ -74,7 +84,9 @@ class TestInstalador(unittest.TestCase):
         timer = (home / ".config/systemd/user/kit-ciclo-diario.timer").read_text()
         self.assertIn("OnCalendar=*-*-* 06:15:00", timer)
         self.assertIn("Persistent=true", timer)
-        self.assertIn("OnUnitActiveSec=3min", (home / ".config/systemd/user/kit-ticktick-mausbot.timer").read_text())
+        self.assertEqual(sorted(p.name for p in (home / ".config/systemd/user").iterdir()),
+                         ["kit-ciclo-diario.service", "kit-ciclo-diario.timer"])
+        self.assertEqual((home / ".local/bin/kit-gerar-equipe").resolve(), RAIZ / "kit/mausbot/gerar_equipe.py")
         self.assertTrue((home / ".local/bin/warp-sessao").is_symlink())
         self.assertTrue((home / ".claude/skills/prompt-por-modelo").is_symlink())
         self.assertIn("@~/.agents/AGENTS.md", (home / ".claude/CLAUDE.md").read_text())
@@ -109,6 +121,7 @@ class TestInstalador(unittest.TestCase):
                         str(home / "perfil.toml"), "--sem-mcp-sync"], env=env, capture_output=True, check=True)
         s = json.loads((home / ".claude/settings.json").read_text())
         self.assertEqual(s["theme"], "dark")
+        self.assertEqual(s["autoCompactWindow"], 200000)
         cmds = [h["command"] for g in s["hooks"]["Stop"] for h in g["hooks"]]
         self.assertIn("meu-gancho.sh", cmds)
         self.assertEqual(sum("ticktick-diario" in c for c in cmds), 1)
@@ -120,9 +133,7 @@ class TestInstalador(unittest.TestCase):
         self.assertEqual(p["Label"], "kit-ciclo-diario")
         self.assertEqual(p["StartCalendarInterval"], {"Hour": 6, "Minute": 15})
         self.assertTrue(p["ProgramArguments"][1].endswith("ciclo_diario.py"))
-        q = plistlib.loads((home / "Library/LaunchAgents/kit-ticktick-mausbot.plist").read_bytes())
-        self.assertEqual(q["StartInterval"], 180)
-        self.assertEqual(q["ProgramArguments"][-2:], ["mausbot", "-q"])
+        self.assertEqual([a.name for a in (home / "Library/LaunchAgents").glob("*.plist")], ["kit-ciclo-diario.plist"])
 
     def test_windows(self):
         home, _ = self.instalar("windows", vault=False)
@@ -132,8 +143,9 @@ class TestInstalador(unittest.TestCase):
         self.assertEqual(xml.find("t:RegistrationInfo/t:URI", ns).text, "\\kit-ciclo-diario")
         self.assertTrue(xml.find("t:Triggers/t:CalendarTrigger/t:StartBoundary", ns).text.endswith("T06:15:00"))
         self.assertEqual(xml.find("t:Settings/t:StartWhenAvailable", ns).text, "true")
-        x2 = ET.fromstring((home / ".config/kit-mausbot/agendamento/kit-ticktick-mausbot.xml").read_bytes().decode("utf-16"))
-        self.assertEqual(x2.find("t:Triggers/t:TimeTrigger/t:Repetition/t:Interval", ns).text, "PT3M")
+        self.assertEqual([a.name for a in (home / ".config/kit-mausbot/agendamento").glob("*.xml")],
+                         ["kit-ciclo-diario.xml"])
+        self.assertIn("gerar_equipe.py", (home / ".local/bin/kit-gerar-equipe.cmd").read_text())
         self.assertIn("ticktick_diario.py", (home / ".local/bin/ticktick-diario.cmd").read_text())
         g = json.loads((home / ".agents/mcp/global.json").read_text())
         self.assertEqual(g["mcpServers"]["context7"]["command"], "cmd")

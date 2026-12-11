@@ -15,7 +15,6 @@ Uso:
     ticktick_diario.py hook <claude|codex|agy>      # payload do gancho no stdin
     ticktick_diario.py simular <transcript> [--programa P] [--ia] [--max N]
     ticktick_diario.py ia <chave>                   # passada da IA barata (opcional)
-    ticktick_diario.py mausbot [-q]                 # uma passada pelos chats do MausBot (timer)
     ticktick_diario.py resumo                       # resumo das conversas que mexeram (sem IA)
 
 Não altera o ticktick_etapas.py: importa dele o estado, o título e o sync.
@@ -825,345 +824,6 @@ def cmd_simular(path: str, program: str | None, usar_ia: bool, maximo: int) -> i
     return 0
 
 
-# ------------------------------------------------------------------ chats do MausBot (sem gancho)
-#
-# O MausBot roda o Claude Code pelo Agent SDK sem ganchos, mas grava cada chat no formato de
-# transcript do Claude Code. Um timer chama `ticktick-diario mausbot` a cada poucos minutos:
-# lê só os bytes novos de cada .jsonl, monta as etapas com as mesmas regras e sincroniza.
-# Uma tarefa por chat. O fim do turno marca as etapas, mas a tarefa só fecha quando o chat
-# é fechado ou arquivado no app, some do bots.json ou fica MAUSBOT_DIAS dias sem mexer
-# (este último não vale enquanto a tarefa tiver uma linha "Falta": está esperando o dono).
-
-MAUSBOT_DIR = Path(os.environ.get("TICKTICK_ETAPAS_MAUSBOT_DIR", Path.home() / ".openmausbot"))
-MAUSBOT_PROJETOS = Path(os.environ.get("TICKTICK_ETAPAS_MAUSBOT_PROJETOS", Path.home() / ".claude/projects"))
-MAUSBOT_DIAS = float(os.environ.get("TICKTICK_ETAPAS_MAUSBOT_DIAS", "3"))
-MAUSBOT_FALTA_S = 3600  # chat parado com linha "Falta": relê a tarefa no máximo uma vez por hora
-_UUID = r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
-_PASTA_MB = re.compile(rf"openmausbot-task-workspaces-({_UUID})-({_UUID})$")
-# O MausBot embrulha a mensagem do dono: hora, memórias lembradas, últimas mensagens...
-# O pedido de verdade vem depois do último marcador destes.
-_MB_MARCADOR = re.compile(
-    r"^\[(?:end of recalled passages[^\]\n]*|End of those messages[^\]\n]*|Now reply to the user's latest message:)\]\s*$",
-    re.M | re.I)
-_MB_PULA = ("<system-reminder>", "This session is being continued", "Base directory for this skill")
-
-
-def pedido_mausbot(texto: str) -> str:
-    """Primeira linha útil da mensagem do dono (vira o pedido no diário)."""
-    return limpar_pedido(_corpo_resumo_mausbot(texto))
-
-
-def corpo_mausbot(texto: str) -> str:
-    """A mensagem inteira que o dono escreveu, sem o que o MausBot põe em volta."""
-    t = (texto or "").lstrip()
-    if t.startswith(_MB_PULA):
-        return ""
-    partes = _MB_MARCADOR.split(t)
-    if len(partes) > 1:
-        t = partes[-1]
-    elif t.startswith("Current time when this message was sent:"):
-        t = t.split("\n", 1)[1] if "\n" in t else ""
-    return re.sub(r"\[Image: source:[^\]]*\]", " ", t).strip()
-
-
-def _titulo_chat(t: str) -> str:
-    t = re.sub(r"^\s*T[íi]tulo:\s*", "", t or "").strip()
-    return "" if not t or t.startswith("<") else t
-
-
-def chats_mausbot(caminho: Path | None = None) -> dict | None:
-    """threadId -> {bot, titulo, fora, fechado}. None se o bots.json não puder ser lido.
-
-    Só leitura: o arquivo é do app. fora = rotina automática (routineRunId), não é conversa."""
-    caminho = caminho or MAUSBOT_DIR / "bots.json"
-    try:
-        bots = json.loads(caminho.read_text(encoding="utf-8"))
-    except Exception as e:
-        base.log(f"mausbot: bots.json ilegível ({type(e).__name__})")
-        return None
-    if isinstance(bots, dict):
-        bots = bots.get("bots") or []
-    out = {}
-    for b in bots if isinstance(bots, list) else []:
-        if not isinstance(b, dict):
-            continue
-        for t in b.get("tasks") or []:
-            if isinstance(t, dict) and t.get("threadId"):
-                out[t["threadId"]] = {
-                    "bot": str(b.get("name") or "MausBot"), "titulo": _titulo_chat(str(t.get("title") or "")),
-                    "fora": bool(t.get("routineRunId")),
-                    "fechado": "arquivado" if t.get("archivedAt") else ("fechado" if t.get("closedBy") else "")}
-    return out
-
-
-def _ler_novo(arq: Path, offset: int) -> tuple[list[str], int]:
-    """Linhas completas depois do offset e o novo offset (a linha pela metade fica para a próxima)."""
-    with open(arq, "rb") as f:
-        f.seek(offset)
-        dados = f.read()
-    fim = dados.rfind(b"\n") + 1
-    return dados[:fim].decode("utf-8", "replace").splitlines(), offset + fim
-
-
-_UUID_LINHA = re.compile(r'"uuid":\s*"([^"]+)"')
-
-
-def _uuid(linha: str) -> str:
-    try:
-        return json.loads(linha).get("uuid") or ""
-    except (ValueError, AttributeError):
-        return ""
-
-
-def _uuids_de(arquivos: list[Path]) -> set[str]:
-    """uuids das linhas dos outros .jsonl do chat. Depois de cada compactação o MausBot abre um
-    arquivo novo que começa com a cópia do chat inteiro (mesmos uuids): sem isso tudo repetiria."""
-    vistos: set[str] = set()
-    for a in arquivos:
-        try:
-            with open(a, encoding="utf-8", errors="replace") as f:
-                for ln in f:
-                    m = _UUID_LINHA.search(ln)
-                    if m:
-                        vistos.add(m.group(1))
-        except OSError:
-            continue
-    return vistos
-
-
-def _aplicar_chat(key: str, tid: str, info: dict, eventos: list, ts_arq: float) -> bool:
-    """Aplica os eventos novos de um chat no estado dele. Devolve True se precisa sincronizar."""
-    path = base.session_path(key)
-    with base.file_lock(path.with_suffix(".lock"), timeout=10):
-        state = base.read_json(path, None) or base.new_state(key, "mausbot", {"session": tid, "cwd": ""})
-        state.update(manter_aberta=True, sem_reserva=True, bot=info["bot"], chat_titulo=info["titulo"])
-        t = state.get("task") or {}
-        if state.get("fechar") and (not t or t.get("completed")):
-            state["fechar"] = False  # o fechamento anterior já foi entregue
-        mudou = False
-        for ts, ev in eventos:
-            if ev["kind"] == "lista":  # a ferramenta de lista só entra pelo gancho; aqui é ignorada
-                continue
-            mudou |= apply_diario(state, ev, ts or ts_arq)
-        escrever_diario(state)
-        state["mexido"] = max(state.get("mexido") or 0, ts_arq)
-        if state.get("task") and base.make_title(state, state["steps"]) != state["task"].get("title"):
-            state["rev"] += 1  # chat renomeado: leva o título novo
-            mudou = True
-        base.write_json(path, state)
-    return mudou and bool(state.get("task") or len(base.active_steps(state)) >= base.MIN_ETAPAS)
-
-
-def _renomear_chat(key: str, info: dict) -> None:
-    path = base.session_path(key)
-    with base.file_lock(path.with_suffix(".lock"), timeout=10):
-        state = base.read_json(path, None)
-        if state:
-            state.update(bot=info["bot"], chat_titulo=info["titulo"])
-            state["rev"] += 1
-            base.write_json(path, state)
-
-
-def _fechar_chat(key: str, motivo: str) -> bool:
-    """Fecha a tarefa do chat (as etapas ficam como estão). Devolve True se precisa sincronizar."""
-    path = base.session_path(key)
-    with base.file_lock(path.with_suffix(".lock"), timeout=10):
-        state = base.read_json(path, None)
-        if not state or state.get("fechar"):
-            return False
-        t = state.get("task")
-        if t and t.get("completed"):
-            return False
-        if not t:  # nunca virou tarefa: só esquece as etapas soltas
-            if state["steps"]:
-                state.update(steps=[], tem_texto=False)
-                base.write_json(path, state)
-            return False
-        state.update(fechar=True, fechado_por=motivo)
-        state["rev"] += 1
-        base.write_json(path, state)
-    base.log(f"mausbot: fechando {key} ({motivo})")
-    return True
-
-
-def _falta_no_chat(key: str, agora: float, api_fn) -> bool:
-    """O chat parado está esperando o dono (linha "Falta" na tarefa)? Se sim, não fecha por tempo.
-
-    Lê a tarefa no TickTick no máximo uma vez por MAUSBOT_FALTA_S e guarda a resposta no estado
-    (falta, falta_visto). Se não der para ler, responde que sim: fechar tarde é melhor que sumir
-    com uma pendência."""
-    path = base.session_path(key)
-    st = base.read_json(path, None) or {}
-    if 0 <= agora - (st.get("falta_visto") or 0) < MAUSBOT_FALTA_S:
-        return bool(st.get("falta"))
-    task = st.get("task") or {}
-    try:
-        api = api_fn()
-        if api is None:
-            raise base.ApiError(0, "sem token")
-        falta = base.tem_falta(base.tarefa_atual(api, task["projectId"], task["id"]))
-        if falta:
-            base.log(f"mausbot: {key} parado, mas tem linha Falta; fica aberta")
-    except Exception as e:
-        falta = True
-        base.log(f"mausbot: não li a tarefa de {key} para ver a linha Falta ({e}); fica aberta")
-    with base.file_lock(path.with_suffix(".lock"), timeout=10):
-        st = base.read_json(path, None)
-        if st:
-            st.update(falta=falta, falta_visto=agora)
-            base.write_json(path, st)
-    return falta
-
-
-def varrer_mausbot(api=None, agora: float | None = None) -> dict:
-    """Uma passada: lê o que mudou, atualiza os estados e sincroniza. Nunca levanta exceção."""
-    agora = time.time() if agora is None else agora
-    limite = MAUSBOT_DIAS * 86400
-    resumo = {"arquivos_lidos": 0, "chats": 0, "sincronizados": 0, "fechados": 0, "erros": 0}
-    lock = base.STATE_DIR / "mausbot.lock"
-    try:
-        with base.file_lock(lock, timeout=0):
-            _varrer(api, agora, limite, resumo)
-    except TimeoutError:
-        base.log("mausbot: outra passada ainda rodando; pulei")
-    except Exception:
-        resumo["erros"] += 1
-        base.log("mausbot: erro na passada: " + traceback.format_exc(limit=3).replace("\n", " | "))
-    return resumo
-
-
-def _varrer(api, agora: float, limite: float, resumo: dict) -> None:
-    def api_fn():  # só cria o cliente se algum chat parado precisar ler a tarefa
-        nonlocal api
-        if api is None:
-            token = base.read_token()
-            api = base.TickTick(token) if token else None
-        return api
-
-    cursor_path = base.STATE_DIR / "mausbot.json"
-    cursor = base.read_json(cursor_path, {}) or {}
-    arqs = cursor.setdefault("arquivos", {})
-    chats = chats_mausbot()
-    if chats is None:  # sem o bots.json não dá para separar rotina de conversa nem achar o título
-        return
-    sync = set()
-    pastas = {}
-    try:
-        for d in MAUSBOT_PROJETOS.iterdir():
-            m = _PASTA_MB.search(d.name)
-            if m and d.is_dir():
-                pastas[m.group(2)] = d
-    except OSError as e:
-        base.log(f"mausbot: não li {MAUSBOT_PROJETOS} ({e})")
-        return
-
-    for tid, d in pastas.items():
-        info = chats.get(tid) or {"bot": "MausBot", "titulo": "", "fora": False, "fechado": "sumiu do app"}
-        if info["fora"]:
-            continue  # rotina automática: viraria ruído diário
-        key = f"mausbot-{tid}"
-        try:
-            arquivos = sorted(d.glob("*.jsonl"), key=lambda p: p.stat().st_mtime)
-        except OSError:
-            continue
-        for arq in arquivos:
-            try:
-                st = arq.stat()
-                c = arqs.get(str(arq))
-                if c and c.get("tam") == st.st_size and c.get("mtime") == st.st_mtime:
-                    continue
-                if c is None and (agora - st.st_mtime > limite or info["fechado"]):
-                    # chat antigo ou já fechado visto pela primeira vez: só marca como lido
-                    arqs[str(arq)] = {"offset": st.st_size, "tam": st.st_size, "mtime": st.st_mtime}
-                    continue
-                c = c or {"offset": 0}
-                off = c["offset"] if c["offset"] <= st.st_size else 0  # arquivo encolheu: relê
-                linhas, novo = _ler_novo(arq, off)
-                anteriores = arquivos[:arquivos.index(arq)]
-                if off == 0 and anteriores:  # arquivo novo depois de compactação: tira a cópia
-                    copia = _uuids_de(anteriores)
-                    linhas = [ln for ln in linhas if _uuid(ln) not in copia]
-                vistos = c.get("vistos") or {}
-                eventos = list(eventos_claude(linhas, vistos, limpar=pedido_mausbot))
-                resumo["arquivos_lidos"] += 1
-                aberta = (base.read_json(base.session_path(key), {}) or {}).get("task") or {}
-                if eventos and (not info["fechado"] or (aberta and not aberta.get("completed"))):
-                    # chat fechado com tarefa aberta: o último turno ainda entra antes de fechar
-                    if _aplicar_chat(key, tid, info, eventos, st.st_mtime):
-                        sync.add(key)
-                arqs[str(arq)] = {"offset": novo, "tam": st.st_size, "mtime": st.st_mtime,
-                                  "vistos": dict(list(vistos.items())[-3:])}
-            except Exception:
-                resumo["erros"] += 1
-                base.log(f"mausbot: erro lendo {arq.name}: " + traceback.format_exc(limit=2).replace("\n", " | "))
-        resumo["chats"] += 1
-
-    # fechamento: chat fechado/arquivado no app, sumido do bots.json, ou parado há MAUSBOT_DIAS dias
-    for f in base.sessions_dir().glob("mausbot-*.json"):
-        try:
-            st = base.read_json(f, None)
-            if st and st.get("rev") != st.get("synced_rev") and (
-                    st.get("task") or len(base.active_steps(st)) >= base.MIN_ETAPAS):
-                sync.add(st["key"])  # a passada anterior não conseguiu falar com o TickTick: tenta de novo
-            if not st or not st.get("task") or st["task"].get("completed"):
-                if st and not st.get("task") and st.get("steps") and agora - (st.get("mexido") or 0) > limite:
-                    _fechar_chat(st["key"], "parado")
-                continue
-            tid = st.get("session")
-            info = chats.get(tid)
-            if info and (info["bot"], info["titulo"]) != (st.get("bot"), st.get("chat_titulo")):
-                _renomear_chat(st["key"], info)  # renomeado no app: leva o título novo
-                sync.add(st["key"])
-            motivo = ""
-            if info is None:
-                motivo = "sumiu do app"
-            elif info and info["fechado"]:
-                motivo = info["fechado"]
-            elif agora - (st.get("mexido") or 0) > limite and not _falta_no_chat(st["key"], agora, api_fn):
-                motivo = f"parado há mais de {MAUSBOT_DIAS:g} dias"
-            if motivo and _fechar_chat(st["key"], motivo):
-                sync.add(st["key"])
-                resumo["fechados"] += 1
-        except Exception:
-            resumo["erros"] += 1
-            base.log(f"mausbot: erro no fechamento de {f.name}: " + traceback.format_exc(limit=2).replace("\n", " | "))
-
-    # diário que não deu para escrever antes (vault fora, nota ocupada): tenta de novo
-    for f in base.sessions_dir().glob("*.json"):
-        try:
-            if not (base.read_json(f, None) or {}).get("diario_fila"):
-                continue
-            with base.file_lock(f.with_suffix(".lock"), timeout=10):
-                st = base.read_json(f, None)
-                if st:
-                    escrever_diario(st)
-                    base.write_json(f, st)
-        except Exception:
-            resumo["erros"] += 1
-            base.log(f"diário: erro em {f.name}: " + traceback.format_exc(limit=2).replace("\n", " | "))
-
-    cursor["ultima"] = agora
-    base.write_json(cursor_path, cursor)  # grava antes da rede: um TickTick fora do ar não faz reler
-
-    for key in sorted(sync):
-        base.cmd_sync(key, api=api)  # já trata e registra os próprios erros
-        resumo["sincronizados"] += 1
-        path = base.session_path(key)
-        with base.file_lock(path.with_suffix(".lock"), timeout=10):
-            st = base.read_json(path, None)
-            if st and st.get("fechar") and (st.get("task") or {}).get("completed"):
-                _novo_ciclo(st)  # tarefa fechada: o próximo pedido no chat abre outra
-                st["fechar"] = False
-                base.write_json(path, st)
-
-
-def cmd_mausbot(silencioso: bool = False) -> int:
-    r = varrer_mausbot()
-    if not silencioso:
-        print(json.dumps(r, ensure_ascii=False))
-    return 0
-
-
 # ------------------------------------------------------------------ resumo diário (sem IA)
 #
 # `ticktick-diario resumo` junta num Markdown curto o fim de cada conversa que mexeu desde o
@@ -1201,23 +861,6 @@ def _corpo_terminal(texto: str) -> str:
     return re.sub(r"\[Image: source:[^\]]*\]|\[Image #\d+\]", " ", t).strip()
 
 
-def _corpo_resumo_mausbot(texto: str) -> str:
-    """A mensagem inteira de um chat do MausBot, sem os embrulhos que o app põe em volta."""
-    # o aviso do sistema pode vir na mesma string, antes da mensagem
-    t = re.sub(r"^\s*(?:<system-reminder>.*?</system-reminder>\s*)+", "", texto or "", flags=re.S)
-    t = corpo_mausbot(t)
-    if t.startswith(base._SKIP_PREFIX):  # /compact e saídas de comando
-        return ""
-    if t.startswith(("What the person's apps in this chat", "The current message was sent from an app")):
-        # a tela que estava aberta no chat vem antes do que ele mandou
-        if "\nCurrent message:\n" in t:
-            return t.split("\nCurrent message:\n")[-1].strip()
-        t = re.sub(r"\A.*?--- end app context ---", "", t, flags=re.S)
-        t = re.sub(r"^\s*The person had your page open[^\n]*", "", t)
-        t = re.sub(r"^\s*\[Records from .*?\[end of records\]", "", t, flags=re.S)
-    return t.strip()
-
-
 def _blocos_de_texto(c) -> str:
     if isinstance(c, str):
         return c
@@ -1245,7 +888,7 @@ def _linhas_json(arq: Path):
 
 
 def turnos_claude(arquivos: list[Path], corpo=_corpo_terminal):
-    vistos: set[str] = set()  # a compactação do MausBot copia o chat inteiro para o arquivo novo
+    vistos: set[str] = set()
     for arq in arquivos:
         for d in _linhas_json(arq):
             uid = d.get("uuid")
@@ -1342,19 +985,11 @@ def ultimo_turno(eventos) -> dict:
 def conversa_de(state: dict) -> dict | None:
     """Lê o transcript de uma sessão. None se não houver arquivo para ler."""
     program = state.get("program")
-    if program == "mausbot":
-        arquivos = [a for d in MAUSBOT_PROJETOS.glob(f"*openmausbot-task-workspaces-*-{state.get('session')}")
-                    for a in d.glob("*.jsonl")]
-        arquivos.sort(key=lambda a: a.stat().st_mtime)
-        eventos = turnos_claude(arquivos, corpo=_corpo_resumo_mausbot)
-    else:
-        tr = state.get("transcript")
-        arquivos = [Path(tr)] if tr and Path(tr).is_file() else []
-        leitor = {"claude": turnos_claude, "codex": turnos_codex, "agy": turnos_agy}.get(program)
-        if not leitor:
-            return None
-        eventos = leitor(arquivos)
-    return ultimo_turno(eventos) if arquivos else None
+    leitor = {"claude": turnos_claude, "codex": turnos_codex, "agy": turnos_agy}.get(program)
+    tr = state.get("transcript")
+    if leitor and tr and Path(tr).is_file():
+        return ultimo_turno(leitor([Path(tr)]))
+    return None
 
 
 def _citar(texto: str, maximo: int, do_fim: bool = False) -> str:
@@ -1381,7 +1016,7 @@ def gerar_resumo(agora: float | None = None) -> tuple[Path, int]:
         for f in sorted(base.sessions_dir().glob("*.json")):
             state = base.read_json(f, None) or {}
             task = state.get("task") or {}
-            if not task.get("id") or task.get("completed") or state.get("fechar"):
+            if not task.get("id") or task.get("completed") or state.get("program") not in LEITORES:
                 continue
             try:
                 c = conversa_de(state)
@@ -1389,7 +1024,7 @@ def gerar_resumo(agora: float | None = None) -> tuple[Path, int]:
                 base.log(f"resumo: erro lendo {f.name}: " + traceback.format_exc(limit=2).replace("\n", " | "))
                 c = None
             if c is None:
-                if state.get("transcript") or state.get("program") == "mausbot":
+                if state.get("transcript"):
                     ilegiveis.append(task["id"])
                 continue
             if c["atividade"] <= desde:
@@ -1441,14 +1076,10 @@ def main(argv=None) -> int:
     s.add_argument("--max", type=int, default=5)
     i = sub.add_parser("ia")
     i.add_argument("chave")
-    mb = sub.add_parser("mausbot", help="uma passada pelos chats do MausBot (roda no timer)")
-    mb.add_argument("-q", "--quieto", action="store_true")
     sub.add_parser("resumo", help="Markdown com o fim das conversas que mexeram desde o último resumo")
     a = ap.parse_args(argv)
     if a.cmd == "resumo":
         return cmd_resumo()
-    if a.cmd == "mausbot":
-        return cmd_mausbot(a.quieto)
     if a.cmd == "hook":
         return cmd_hook(a.programa)
     if a.cmd == "ia":

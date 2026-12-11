@@ -3,10 +3,10 @@
 
 Faz, na pasta pessoal de quem roda (HOME no Linux e no Mac, USERPROFILE no Windows):
   1. lê o perfil.toml e troca os campos {{NOME}}, {{PROJETOS}}, {{HOME}}, {{FRENTES}}, {{FUSO}},
-     {{IDIOMA}}, {{VAULT}} e {{CHEFE}} em tudo o que copia;
+     {{IDIOMA}}, {{VAULT}}, {{CHEFE}} e {{SILENCIO}} nos arquivos de configuração;
   2. copia skills, AGENTS.md, warp-sessao, mcp-sync e a config MCP, hooks, ticktick e ciclo diário;
   3. cria os comandos em ~/.local/bin (no Windows, arquivos .cmd);
-  4. liga os ganchos no Claude Code, no Codex e no agy (só nos que estiverem instalados);
+  4. define a compactação do Claude Code e configura os ganchos dos três terminais;
   5. cria as pastas do Lançador, do QA e o vault vazio (só se ainda não existirem);
   6. roda o mcp-sync;
   7. escreve os arquivos de agendamento com prefixo kit- (systemd, launchd ou Agendador de Tarefas).
@@ -36,7 +36,7 @@ KIT = Path(__file__).resolve().parent          # a pasta kit/ do repositório
 RAIZ = KIT.parent                              # a raiz do repositório (equipe.yaml, prompts/...)
 HOME = Path.home()
 CARIMBO = dt.datetime.now().strftime("%Y%m%d-%H%M%S")
-CAMPOS = ("NOME", "PROJETOS", "HOME", "FRENTES", "FUSO", "IDIOMA", "VAULT", "CHEFE")
+CAMPOS = ("NOME", "PROJETOS", "HOME", "FRENTES", "FUSO", "IDIOMA", "VAULT", "CHEFE", "SILENCIO")
 TEXTO = {".md", ".py", ".sh", ".ps1", ".json", ".toml", ".yaml", ".yml", ".html", ".txt", ""}
 
 escritos: list[str] = []
@@ -78,7 +78,8 @@ def ler_perfil(arq: Path) -> tuple[dict, dict]:
         "PROJETOS": caminho(str(pastas["projetos"])).as_posix(),
         "HOME": HOME.as_posix(),
         "VAULT": caminho(vault).as_posix() if vault else "",
-        "CHEFE": str(equipe.get("chefe") or "Maestro"),
+        "CHEFE": str((p.get("chefe") or {}).get("nome") or equipe.get("chefe") or "Maestro"),
+        "SILENCIO": str(dono.get("silencio") or "22:00–07:00"),
     }
     return p, valores
 
@@ -159,6 +160,7 @@ def comandos(sistema: str) -> dict[str, Path]:
         "ciclo-diario": a / "kit/ciclo/ciclo_diario.py",
         "ciclo-secretaria": a / "kit/ciclo/ciclo_secretaria.py",
         "kit-status": a / "kit/kit_status.py",
+        "kit-gerar-equipe": KIT / "mausbot/gerar_equipe.py",
     }
 
 
@@ -182,28 +184,30 @@ def instalar_comandos(sistema: str) -> None:
 
 
 def ligar_skills(sistema: str) -> None:
-    """~/.claude/skills/<skill> aponta para ~/.agents/skills/<skill> (no Windows, cópia: link pede modo desenvolvedor)."""
+    """Claude Code e agy usam as skills de ~/.agents, onde o Codex já as procura."""
+    pastas = [HOME / ".claude/skills", HOME / ".gemini/skills"]
     for s in sorted((KIT / "skills").iterdir()):
         if not s.is_dir():
             continue
-        origem, dest = HOME / ".agents/skills" / s.name, HOME / ".claude/skills" / s.name
-        dest.parent.mkdir(parents=True, exist_ok=True)
-        if sistema == "windows":
-            if dest.exists() and not dest.is_symlink():
-                shutil.rmtree(dest) if (dest / ".kit-mausbot").exists() else guardar_antes(dest)
-            shutil.copytree(origem, dest, dirs_exist_ok=True)
-            (dest / ".kit-mausbot").write_text("cópia do kit\n", encoding="utf-8")
-        else:
-            if dest.is_symlink() and os.readlink(dest) == str(origem):
-                pass
-            else:
+        origem = HOME / ".agents/skills" / s.name
+        for pasta in pastas:
+            dest = pasta / s.name
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            if sistema == "windows":
+                if not dest.is_symlink() and (dest / ".kit-mausbot").is_file():
+                    shutil.rmtree(dest)
+                elif dest.exists() or dest.is_symlink():
+                    guardar_antes(dest)
+                shutil.copytree(origem, dest, dirs_exist_ok=True)
+                (dest / ".kit-mausbot").write_text("cópia do kit\n", encoding="utf-8")
+            elif not (dest.is_symlink() and os.readlink(dest) == str(origem)):
                 guardar_antes(dest)
                 dest.symlink_to(origem, target_is_directory=True)
-        escritos.append(str(dest))
+            escritos.append(str(dest))
 
 
-def ligar_agents_md() -> None:
-    """O Claude Code lê o AGENTS.md global por import no ~/.claude/CLAUDE.md; o Codex, pelo ~/.codex/AGENTS.md."""
+def ligar_agents_md(sistema: str) -> None:
+    """Cada terminal encontra as instruções compartilhadas pelo nome que espera."""
     claude_md = HOME / ".claude" / "CLAUDE.md"
     linha = "@~/.agents/AGENTS.md"
     atual = claude_md.read_text(encoding="utf-8") if claude_md.exists() else ""
@@ -211,13 +215,16 @@ def ligar_agents_md() -> None:
         escrever(claude_md, ((atual.rstrip() + "\n\n") if atual.strip() else "").encode("utf-8") + (linha + "\n").encode())
     else:
         escritos.append(str(claude_md))
-    codex = HOME / ".codex"
-    if codex.is_dir() or shutil.which("codex"):
-        dest = codex / "AGENTS.md"
-        if dest.exists():
-            avisos.append(f"{dest} já existe: não mexi (o kit pôs as regras em ~/.agents/AGENTS.md)")
+    origem = HOME / ".agents/AGENTS.md"
+    for dest in (HOME / ".codex/AGENTS.md", HOME / ".gemini/GEMINI.md"):
+        if sistema == "windows":
+            escrever(dest, origem.read_bytes())
         else:
-            escrever(dest, (HOME / ".agents/AGENTS.md").read_bytes())
+            if not (dest.is_symlink() and os.readlink(dest) == str(origem)):
+                dest.parent.mkdir(parents=True, exist_ok=True)
+                guardar_antes(dest)
+                dest.symlink_to(origem)
+            escritos.append(str(dest))
 
 
 def cmd_hook(sistema: str, qual: str, programa: str = "") -> str:
@@ -255,33 +262,38 @@ def mesclar_eventos(hooks: dict, novos: dict[str, list[dict]]) -> dict:
     return {k: v for k, v in hooks.items() if v}
 
 
+def configurar_claude(sistema: str, perfil: dict, sem_hooks: bool) -> None:
+    arq = HOME / ".claude/settings.json"
+    cfg = ler_json(arq)
+    cfg["autoCompactWindow"] = 200000
+    if not sem_hooks:
+        inst = perfil.get("instalar") or {}
+        novos = {}
+        if inst.get("hooks", True):
+            novos["SessionStart"] = [{"matcher": "startup|resume|clear", "hooks": [gancho(cmd_hook(sistema, "onde"))]}]
+        if inst.get("ticktick", True):
+            for ev in ("UserPromptSubmit", "PostToolUse", "PostToolUseFailure", "Stop"):
+                novos[ev] = [{"matcher": "", "hooks": [gancho(cmd_hook(sistema, "tick", "claude"))]}]
+        cfg["hooks"] = mesclar_eventos(cfg.get("hooks") or {}, novos)
+    escrever_json(arq, cfg)
+
+
+def gancho(cmd: str) -> dict:
+    return {"type": "command", "command": cmd, "timeout": 5}
+
+
 def ligar_hooks(sistema: str, perfil: dict) -> None:
     inst = perfil.get("instalar") or {}
     onde, tick = inst.get("hooks", True), inst.get("ticktick", True)
-
-    def h(cmd, timeout=5):
-        return {"type": "command", "command": cmd, "timeout": timeout}
-
-    # Claude Code
-    novos: dict[str, list] = {}
-    if onde:
-        novos["SessionStart"] = [{"matcher": "startup|resume|clear", "hooks": [h(cmd_hook(sistema, "onde"))]}]
-    if tick:
-        for ev in ("UserPromptSubmit", "PostToolUse", "PostToolUseFailure", "Stop"):
-            novos[ev] = [{"matcher": "", "hooks": [h(cmd_hook(sistema, "tick", "claude"))]}]
-    arq = HOME / ".claude" / "settings.json"
-    cfg = ler_json(arq)
-    cfg["hooks"] = mesclar_eventos(cfg.get("hooks") or {}, novos)
-    escrever_json(arq, cfg)
 
     # Codex (só se instalado)
     if (HOME / ".codex").is_dir() or shutil.which("codex"):
         novos = {}
         if onde:
-            novos["SessionStart"] = [{"matcher": "", "hooks": [h(cmd_hook(sistema, "onde"))]}]
+            novos["SessionStart"] = [{"matcher": "", "hooks": [gancho(cmd_hook(sistema, "onde"))]}]
         if tick:
             for ev in ("UserPromptSubmit", "PostToolUse", "Stop"):
-                novos[ev] = [{"matcher": "", "hooks": [h(cmd_hook(sistema, "tick", "codex"))]}]
+                novos[ev] = [{"matcher": "", "hooks": [gancho(cmd_hook(sistema, "tick", "codex"))]}]
         arq = HOME / ".codex" / "hooks.json"
         cfg = ler_json(arq)
         cfg["hooks"] = mesclar_eventos(cfg.get("hooks") or {}, novos)
@@ -298,7 +310,7 @@ def ligar_hooks(sistema: str, perfil: dict) -> None:
             cfg["onde-estamos"] = {"SessionStart": [{"type": "command", "command": cmd_hook(sistema, "onde", "agy")}]}
         if tick:
             c = cmd_hook(sistema, "tick", "agy")
-            cfg["ticktick-etapas"] = {"PostToolUse": [{"matcher": "", "hooks": [h(c)]}],
+            cfg["ticktick-etapas"] = {"PostToolUse": [{"matcher": "", "hooks": [gancho(c)]}],
                                       "Stop": [{"type": "command", "command": c, "timeout": 5}]}
         escrever_json(arq, cfg)
     else:
@@ -347,21 +359,15 @@ def agendamentos(sistema: str, perfil: dict) -> list[str]:
     tarefas = []
     if inst.get("ciclo", True):
         tarefas.append(("kit-ciclo-diario", "Ciclo diário do kit: medição e lista do dia",
-                        [str(comandos(sistema)["ciclo-diario"])], {"diario": (hh, mm)}))
-    if inst.get("ticktick", True):
-        tarefas.append(("kit-ticktick-mausbot", "Etapas dos chats do MausBot no TickTick (sem IA)",
-                        [str(comandos(sistema)["ticktick-diario"]), "mausbot", "-q"], {"cada_min": 3}))
+                        [str(comandos(sistema)["ciclo-diario"])]))
     feitos = []
-    for nome, desc, argv, quando in tarefas:
+    for nome, desc, argv in tarefas:
         if sistema == "linux":
             d = Path(os.environ.get("XDG_CONFIG_HOME") or HOME / ".config") / "systemd/user"
             exe = " ".join([py] + [f'"{a}"' if " " in a else a for a in argv])
             servico = (f"[Unit]\nDescription={desc}\n\n[Service]\nType=oneshot\nExecStart={exe}\n"
                        "Nice=10\nIOSchedulingClass=idle\nTimeoutStartSec=45min\n")
-            if "diario" in quando:
-                gatilho = f"OnCalendar=*-*-* {hh:02d}:{mm:02d}:00\n# o computador nem sempre está ligado: roda ao ligar se perdeu o horário\nPersistent=true\n"
-            else:
-                gatilho = f"OnBootSec=2min\nOnUnitActiveSec={quando['cada_min']}min\nAccuracySec=30s\n"
+            gatilho = f"OnCalendar=*-*-* {hh:02d}:{mm:02d}:00\n# o computador nem sempre está ligado: roda ao ligar se perdeu o horário\nPersistent=true\n"
             timer = f"[Unit]\nDescription={desc}\n\n[Timer]\n{gatilho}\n[Install]\nWantedBy=timers.target\n"
             escrever(d / f"{nome}.service", servico.encode())
             escrever(d / f"{nome}.timer", timer.encode())
@@ -371,11 +377,8 @@ def agendamentos(sistema: str, perfil: dict) -> list[str]:
             logs = HOME / ".local/state/kit-mausbot"
             logs.mkdir(parents=True, exist_ok=True)
             args = "".join(f"\n    <string>{x}</string>" for x in [py] + argv)
-            if "diario" in quando:
-                gat = (f"<key>StartCalendarInterval</key>\n  <dict><key>Hour</key><integer>{hh}</integer>"
-                       f"<key>Minute</key><integer>{mm}</integer></dict>")
-            else:
-                gat = f"<key>StartInterval</key>\n  <integer>{quando['cada_min'] * 60}</integer>"
+            gat = (f"<key>StartCalendarInterval</key>\n  <dict><key>Hour</key><integer>{hh}</integer>"
+                   f"<key>Minute</key><integer>{mm}</integer></dict>")
             plist = f"""<?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
@@ -402,14 +405,8 @@ def agendamentos(sistema: str, perfil: dict) -> list[str]:
             pyw = Path(sys.executable).with_name("pythonw.exe")
             exe = str(pyw if pyw.exists() else Path(sys.executable))
             inicio = f"{dt.date.today().isoformat()}T{hh:02d}:{mm:02d}:00"
-            if "diario" in quando:
-                gat = (f"<CalendarTrigger><StartBoundary>{inicio}</StartBoundary><Enabled>true</Enabled>"
-                       "<ScheduleByDay><DaysInterval>1</DaysInterval></ScheduleByDay></CalendarTrigger>")
-            else:
-                gat = (f"<TimeTrigger><Repetition><Interval>PT{quando['cada_min']}M</Interval></Repetition>"
-                       f"<StartBoundary>{dt.date.today().isoformat()}T00:00:00</StartBoundary><Enabled>true</Enabled></TimeTrigger>"
-                       "<LogonTrigger><Enabled>true</Enabled><Delay>PT2M</Delay>"
-                       f"<Repetition><Interval>PT{quando['cada_min']}M</Interval></Repetition></LogonTrigger>")
+            gat = (f"<CalendarTrigger><StartBoundary>{inicio}</StartBoundary><Enabled>true</Enabled>"
+                   "<ScheduleByDay><DaysInterval>1</DaysInterval></ScheduleByDay></CalendarTrigger>")
             argumentos = " ".join(f'"{a}"' for a in argv)
             xml = f"""<?xml version="1.0" encoding="UTF-16"?>
 <Task version="1.2" xmlns="http://schemas.microsoft.com/windows/2004/02/mit/task">
@@ -448,7 +445,7 @@ def main(argv=None) -> int:
     ap.add_argument("--sistema", choices=["linux", "mac", "windows"], required=True)
     ap.add_argument("--perfil", default=str(RAIZ / "perfil.toml"))
     ap.add_argument("--sem-mcp-sync", action="store_true", help="não roda o mcp-sync no fim")
-    ap.add_argument("--sem-hooks", action="store_true", help="não mexe nas configs do Claude, Codex e agy")
+    ap.add_argument("--sem-hooks", action="store_true", help="não altera os ganchos do Claude, Codex e agy")
     a = ap.parse_args(argv)
 
     perfil, v = ler_perfil(Path(a.perfil).expanduser())
@@ -465,6 +462,11 @@ def main(argv=None) -> int:
         copiar(RAIZ / f, cfg / f, v)
     copiar(RAIZ / "prompts", cfg / "prompts", v)
     copiar(KIT / "skills" / "TERCEIROS.md", cfg / "TERCEIROS.md", v)
+    conhecer = KIT / "orquestrador/conhecer.md"
+    if conhecer.is_file():
+        escrever(cfg / "conhecer.md", conhecer.read_bytes())
+    elif not (cfg / "conhecer.md").exists():
+        escrever(cfg / "conhecer.md", b"")
 
     copiar(KIT / "agents" / "AGENTS.md", HOME / ".agents" / "AGENTS.md", v)
     if inst.get("skills", True):
@@ -472,7 +474,7 @@ def main(argv=None) -> int:
             if s.is_dir():
                 copiar(s, HOME / ".agents" / "skills" / s.name, v)
         ligar_skills(a.sistema)
-        ligar_agents_md()
+        ligar_agents_md(a.sistema)
     if inst.get("warp", True):
         copiar(KIT / "warp", HOME / ".agents" / "warp", v)
     if inst.get("mcp", True):
@@ -488,6 +490,7 @@ def main(argv=None) -> int:
         copiar(KIT / "ciclo", HOME / ".agents" / "kit" / "ciclo", v)
     copiar(KIT / "kit_status.py", HOME / ".agents" / "kit" / "kit_status.py", v)
     instalar_comandos(a.sistema)
+    configurar_claude(a.sistema, perfil, a.sem_hooks)
     if not a.sem_hooks:
         ligar_hooks(a.sistema, perfil)
     pastas_de_trabalho(v, perfil)

@@ -8,7 +8,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from test_ticktick_etapas import ROOT  # noqa: E402
-from test_ticktick_mausbot import CHAT, MausBase  # noqa: E402
+from test_ticktick_diario import DiarioBase  # noqa: E402
 
 AGORA = dt.datetime(2026, 11, 25, 22, 0, tzinfo=dt.timezone.utc).timestamp()  # 19h no fuso do perfil (exemplo: UTC-3)
 
@@ -31,7 +31,7 @@ SAIDA = {"type": "user", "timestamp": iso(0.5), "message": {"content": [
     {"type": "tool_result", "tool_use_id": "t1", "content": "SAIDA-DA-FERRAMENTA"}]}}
 
 
-class ResumoBase(MausBase):
+class ResumoBase(DiarioBase):
     def jsonl(self, arq, linhas):
         arq.write_text("".join(json.dumps(x) + "\n" for x in linhas))
         return arq
@@ -43,10 +43,6 @@ class ResumoBase(MausBase):
             st["transcript"] = str(transcript)
         self.m.write_json(self.m.session_path(key), st)
 
-    def chat(self, linhas, nome="s.jsonl"):
-        self.jsonl(self.pasta(CHAT) / nome, linhas)
-        self.sessao(f"mausbot-{CHAT}", "mausbot", session=CHAT)
-
     def terminal(self, key, linhas, program="claude", **task):
         arq = self.jsonl(Path(self.tmp.name) / f"{key}.jsonl", linhas)
         self.sessao(key, program, transcript=arq, **task)
@@ -57,43 +53,26 @@ class ResumoBase(MausBase):
 
 
 class TestResumo(ResumoBase):
-    def test_bloco_do_chat_do_mausbot(self):
-        self.chat([usuario("Current time when this message was sent: x\n\n[1] memória antiga\n"
-                           "[end of recalled passages — the message follows]\n\nQual login eu uso?"),
-                   ia("Vou olhar o código.", "tool_use", extra=[FERRAMENTA]), SAIDA,
-                   ia("Tem dois caminhos. Qual você prefere?", h=0.5)])
+    def test_bloco_da_sessao_do_terminal(self):
+        self.terminal("claude-a", [
+            usuario("<system-reminder>aviso automático</system-reminder>Qual login eu uso?"),
+            ia("Vou olhar o código.", "tool_use", extra=[FERRAMENTA]), SAIDA,
+            ia("Tem dois caminhos. Qual você prefere?", h=0.5),
+        ])
         caminho, n = self.d.gerar_resumo(agora=AGORA)
         txt = caminho.read_text()
         self.assertEqual(caminho, self.m.STATE_DIR / "resumo" / "2026-11-25.md")
         self.assertEqual(n, 1)
-        for pedaco in (f"## Título mausbot-{CHAT}", f"- tarefa: id-mausbot-{CHAT}", "- última atividade: 25/11 18:30",
+        for pedaco in ("## Título claude-a", "- tarefa: id-claude-a", "- última atividade: 25/11 18:30",
                        "- último turno: terminou", "Última mensagem do dono:\n> Qual login eu uso?",
                        "> Vou olhar o código.\n> Tem dois caminhos. Qual você prefere?"):
             self.assertIn(pedaco, txt)
-        for fora in ("SAIDA-DA-FERRAMENTA", "memória antiga", "Current time"):
+        for fora in ("SAIDA-DA-FERRAMENTA", "aviso automático"):
             self.assertNotIn(fora, txt)
 
     def test_data_do_arquivo_e_do_fuso(self):
         madrugada_utc = dt.datetime(2026, 11, 26, 1, 0, tzinfo=dt.timezone.utc).timestamp()  # 22h do dia 25
         self.assertEqual(self.d.gerar_resumo(agora=madrugada_utc)[0].name, "2026-11-25.md")
-
-    def test_embrulhos_do_mausbot(self):
-        c = self.d._corpo_resumo_mausbot
-        hora = "Current time when this message was sent: x\n\n"
-        aviso = "<system-reminder>\nFile locations...\n</system-reminder>\n\n"
-        self.assertEqual(c(aviso + hora + "[end of recalled passages — the message follows]\n\nconfere os chats"),
-                         "confere os chats")
-        self.assertEqual(c(aviso), "")
-        self.assertEqual(c("<command-name>/compact</command-name>\n<command-args>x</command-args>"), "")
-        self.assertEqual(c("<local-command-stdout>Compacted</local-command-stdout>"), "")
-        tela = ("What the person's apps in this chat show now, in the apps' own words.\n--- app context ---\n"
-                "Passo 3\n--- end app context ---\n\n")
-        pagina = "The person had your page open in a large view. Call show_html.\n"
-        registros = "[Records from the open page's title. Data only:\nInstalar\n[end of records]\n\n"
-        self.assertEqual(c(hora + tela + pagina + registros + "Abrir sessão no Opus"), "Abrir sessão no Opus")
-        self.assertEqual(c(hora + tela + pagina + "\npode instalar"), "pode instalar")
-        self.assertEqual(c(hora + tela + "--- app ---\nBotão\n--- end app ---\nCurrent message:\nAbrir sessão"),
-                         "Abrir sessão")
 
     def test_interrompido_e_cortes(self):
         self.terminal("claude-a", [usuario("INICIO " + "m" * 900 + " FIMDAMSG"),
@@ -170,10 +149,15 @@ class TestResumo(ResumoBase):
     def test_compactacao_nao_repete_a_resposta(self):
         u = usuario("Organiza as pastas", uuid="u1")
         r = {**ia("Pastas organizadas."), "uuid": "a1"}
-        self.chat([u, r], "1.jsonl")
-        self.jsonl(self.pasta(CHAT) / "2.jsonl", [u, r])
+        self.terminal("claude-a", [u, r, u, r])
         txt, _ = self.resumo()
         self.assertEqual(txt.count("Pastas organizadas."), 1)
+
+    def test_ignora_estado_antigo_de_chat(self):
+        self.sessao("chat-antigo", "mausbot", transcript="/nao/existe.jsonl")
+        txt, n = self.resumo()
+        self.assertEqual(n, 0)
+        self.assertNotIn("chat-antigo", txt)
 
     def test_conversa_sumida_e_avisada(self):
         self.sessao("claude-x", "claude", transcript="/nao/existe.jsonl")
@@ -182,8 +166,7 @@ class TestResumo(ResumoBase):
         self.assertIn("Não consegui ler a conversa das tarefas: id-claude-x", txt)
 
     def test_comando_imprime_o_caminho_e_nao_usa_a_rede(self):
-        self.copiar("1-antes-da-compactacao.jsonl")
-        self.passada()
+        self.terminal("claude-a", [usuario("Roda os testes"), ia("Passaram.")])
         n_calls = len(self.fake.calls)
         r = subprocess.run([sys.executable, str(ROOT / "ticktick_diario.py"), "resumo"], capture_output=True,
                            env=dict(os.environ, TICKTICK_ETAPAS_API_BASE=self.fake.url), timeout=30, text=True)
