@@ -1,21 +1,10 @@
 #!/usr/bin/env python3
 """Abre tarefas de agente no Warp, em abas do MausBot (Linux, Mac e Windows).
 
-Uma tarefa = um grupo de abas (uma aba por etapa). O código de cada sistema:
-
-  Linux (testado no sistema de origem: Warp 0.2026.11.18, GNOME Wayland, Warp em XWayland)
-    Uma janela só do MausBot. Sem ela: Launch Configuration (YAML com tab_groups) aberta por
-    warp://launch/<nome>, que sempre cria janela nova; o id X dela fica salvo. Com ela: foca a janela
-    (wmctrl), abre a aba por Tab Config (warp://tab_config/<arquivo>), que cai no grupo ATIVO da janela
-    ativa. Grupo novo = paleta de comandos (Ctrl+Shift+P) -> "Create Tab Group From Active..." -> digita
-    o nome. Teclas por ydotool, só com a janela do MausBot em foco (nunca digita na janela do dono).
-
-  Mac e Windows (escrito pela documentação do Warp; NÃO testado numa máquina de verdade)
-    Uma janela por tarefa, sem digitar nada: a Launch Configuration já cria a janela com o grupo,
-    a cor e as abas. Etapa nova: põe a janela da tarefa na frente pelo título (Mac: AppleScript com
-    System Events, que pede permissão de Acessibilidade; Windows: user32 pelo PowerShell) e abre a aba
-    por Tab Config, que entra na janela ativa. Se não achar a janela, a etapa abre numa janela nova,
-    com o mesmo grupo. Abrir URI: `open` no Mac, `Start-Process` (os.startfile) no Windows.
+Uma tarefa = uma janela com um grupo de abas (uma por etapa).
+A primeira abertura usa Launch Configuration. As etapas seguintes usam Tab Config
+se a janela da tarefa estiver visível pelo título, ou uma janela nova com o mesmo grupo.
+O lançador não envia teclas ao Warp.
 
 Uma tarefa = uma pasta em ~/Workspace/runs/<data>-<slug>/:
   <n>-<etapa>/BRIEFING.md   escrito pelo MausBot; a aba da etapa espera ele existir e então roda o agente
@@ -30,6 +19,8 @@ Uso:
                     [--sem-confirmacao | --com-confirmacao] [--cor COR]   imprime a pasta da tarefa
   warp-sessao etapa RUN NOME [--briefing ARQ] [--modelo M] [--esforco E] [--cli C] [--advisor A|off]
   warp-sessao liberar RUN ETAPA --briefing ARQ                ETAPA = número (2) ou nome (plano)
+  warp-sessao reabrir RUN ETAPA [--simular]
+  warp-sessao tempo --briefing ARQ [--modelo M] [--cli C]
   warp-sessao teste                                           2 tarefas de mentira, não gasta sessão
 
   MODELO: fable|opus|sonnet|haiku (Claude Code), astra|sol (Codex), neon|hydrogen|carbon|orquestrador
@@ -39,6 +30,8 @@ Uso:
 from __future__ import annotations
 
 import argparse
+import base64
+import errno
 import contextlib
 import datetime as dt
 import json
@@ -46,6 +39,10 @@ import os
 import re
 import subprocess
 import sys
+import statistics
+import tempfile
+import tomllib
+import uuid
 import time
 import unicodedata
 import urllib.parse
@@ -146,10 +143,31 @@ if SISTEMA == "linux":
         except Exception:
             pass
     ENV.setdefault("DISPLAY", ":0")
-    ENV.setdefault("YDOTOOL_SOCKET", f"/run/user/{os.getuid()}/.ydotool_socket")
 
-# códigos de tecla (evdev) para o ydotool (só Linux)
-CTRL, SHIFT, ENTER, ESC, P, PAGEDOWN = 29, 42, 28, 1, 25, 109
+AJUDANTE = MODELOS["sonnet"][1]
+SAIDA_VIVA, SAIDA_BRIEFING, SAIDA_PARADA, SAIDA_INCERTA = 4, 5, 6, 7
+
+
+def ajudante_barato(cli: str, modelo: str | None) -> bool:
+    return cli == "claude" and familia(modelo or "") in ("opus", "fable")
+
+
+REGRA_AJUDANTE = """
+Ajudante devolve resumo de até 40 linhas com a fonte de cada achado. O modelo principal só
+reabre o material bruto que precisar conferir. Tarefa pequena não usa ajudante.
+"""
+
+SO_LEITURA = """
+## Tarefa só de leitura
+
+Leia e relate. Crie ou altere arquivos somente para a entrega na pasta da etapa (`{dir}`).
+Se o trabalho pedir uma mudança, descreva-a no RESULTADO.md.
+"""
+
+RETOMADA = (
+    "Esta é uma retomada. Leia o arquivo de estado da branch ou o ESTADO.md da etapa e o RESULTADO.md parcial, "
+    "se existirem. Confira o que já foi feito e continue do próximo passo até a entrega."
+)
 
 CONTRATO = """
 
@@ -157,15 +175,18 @@ CONTRATO = """
 
 ## Contrato de entrega
 
-Esta sessão foi aberta pelo MausBot ({{CHEFE}}) e é a etapa "{etapa}" da tarefa "{grupo}".
+Esta sessão foi aberta pelo MausBot ({chefe}) e é a etapa "{etapa}" da tarefa "{grupo}".
 Ele não vai ler esta conversa, só a entrega, por isso ela precisa se sustentar sozinha. Pasta da tarefa: `{run}` (resultados das etapas
 anteriores, se houver, estão em `{run}/<n>-<etapa>/RESULTADO.md`).
 
 1. Ao terminar, escreva `{dir}/RESULTADO.md` com: o que foi feito, onde está (caminhos, branch,
-   commits), o que ficou de fora ou falhou (com a saída real dos testes), e decisões que {{NOME}}
+   commits), o que ficou de fora ou falhou (com a saída real dos testes), e decisões que {nome}
    precisa tomar. Seja direto; é isso que vai virar o resumo.
+   Termine com "## Como conferi do jeito que {nome} usa". Em até 5 linhas, diga o que você abriu
+   ou rodou de onde a pessoa usa, o que viu e o que faltou conferir. A última linha começa com
+   `Onde {nome} vê isso agora:` e indica o caminho ou endereço e o que falta para chegar lá, se for o caso.
 2. Por último, crie `{dir}/PRONTO` com uma linha: `ok` se terminou, ou `bloqueado` se parou por
-   algo que só {{NOME}} resolve (e explique o bloqueio no RESULTADO.md).
+   algo que só {nome} resolve (e explique o bloqueio no RESULTADO.md).
 3. Não crie o PRONTO antes do RESULTADO.md estar completo.
 """
 
@@ -188,8 +209,8 @@ def settings_trava() -> Path:
     ESTADO.mkdir(parents=True, exist_ok=True)
     f = ESTADO / "trava-settings.json"
     cmd = f'"{Path(sys.executable).as_posix()}" -I "{TRAVA.as_posix()}"'
-    f.write_text(json.dumps({"hooks": {"PreToolUse": [{"matcher": "Bash|PowerShell", "hooks": [
-        {"type": "command", "command": cmd}]}]}}), encoding="utf-8")
+    gravar_json(f, {"hooks": {"PreToolUse": [{"matcher": "Bash|PowerShell", "hooks": [
+        {"type": "command", "command": cmd}]}]}})
     return f
 
 
@@ -204,10 +225,6 @@ def worktree_isolado(pasta: Path) -> bool:
     except Exception:
         return False
     return gd != common and branch not in ("", "main", "master")
-
-
-class SemFoco(RuntimeError):
-    pass
 
 
 # ---------- utilidades ----------
@@ -246,31 +263,34 @@ def abrir_uri(uri: str) -> None:
         run("xdg-open", uri)
 
 
+class TravaOcupada(OSError):
+    pass
+
+
 @contextlib.contextmanager
-def trava_arquivo(path: Path):
-    """Uma abertura por vez (várias conversas do MausBot podem abrir tarefas ao mesmo tempo)."""
+def trava_arquivo(path: Path, *, esperar: bool = True):
+    """Exclusão entre processos. No Windows, trava o primeiro byte do arquivo."""
     path.parent.mkdir(parents=True, exist_ok=True)
-    fd = os.open(path, os.O_CREAT | os.O_RDWR, 0o600)
-    try:
+    with path.open("ab") as f:
         if fcntl is not None:
-            fcntl.flock(fd, fcntl.LOCK_EX)
+            try:
+                fcntl.flock(f, fcntl.LOCK_EX | (0 if esperar else fcntl.LOCK_NB))
+            except BlockingIOError as e:
+                raise TravaOcupada from e
         else:
             while True:
-                os.lseek(fd, 0, os.SEEK_SET)
+                f.seek(0)
                 try:
-                    msvcrt.locking(fd, msvcrt.LK_NBLCK, 1)
+                    msvcrt.locking(f.fileno(), msvcrt.LK_NBLCK, 1)
                     break
-                except OSError:
+                except OSError as e:
+                    if e.errno not in (errno.EACCES, errno.EAGAIN):
+                        raise
+                    if not esperar:
+                        raise TravaOcupada from e
                     time.sleep(0.1)
         yield
-    finally:
-        with contextlib.suppress(Exception):
-            if fcntl is not None:
-                fcntl.flock(fd, fcntl.LOCK_UN)
-            else:
-                os.lseek(fd, 0, os.SEEK_SET)
-                msvcrt.locking(fd, msvcrt.LK_UNLCK, 1)
-        os.close(fd)
+
 
 
 def Trava():
@@ -294,7 +314,7 @@ def gravar_launch(nome: str, grupo: str, cor: str, abas: list[dict]) -> Path:
     tabs = [{"title": a["title"], "group": 0, "color": cor,
              "layout": {"cwd": a["cwd"], "commands": [{"exec": a["cmd"]}]}} for a in abas]
     cfg = {"name": nome, "windows": [{"tab_groups": [{"name": grupo, "color": cor}], "tabs": tabs}]}
-    arq = LAUNCH_DIR / f"{PREFIXO}{dt.datetime.now():%Y-%m-%d-%H%M%S}.yaml"
+    arq = LAUNCH_DIR / f"{PREFIXO}{dt.datetime.now():%Y-%m-%d-%H%M%S-%f}.yaml"
     arq.write_text("---\n" + json.dumps(cfg, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")  # JSON é YAML
     return arq
 
@@ -319,126 +339,17 @@ def gravar_tab_config(aba: dict, cor: str) -> str:
     return "mausbot_aba"
 
 
-# ---------- Linux: janela única do MausBot (XWayland) ----------
+# ---------- identificar janelas do Warp por sistema ----------
 
-def janelas_warp() -> dict[int, str]:
-    out = run("wmctrl", "-lx").stdout
-    js = {}
-    for linha in out.splitlines():
+def janelas_warp_linux() -> dict[str, str]:
+    r = run("wmctrl", "-lx")
+    janelas = {}
+    for linha in r.stdout.splitlines():
         partes = linha.split(None, 4)
-        if len(partes) >= 3 and "dev.warp.Warp" in partes[2]:
-            js[int(partes[0], 16)] = partes[4] if len(partes) == 5 else ""
-    return js
+        if len(partes) == 5 and "dev.warp.Warp" in partes[2]:
+            janelas[partes[0]] = partes[4]
+    return janelas
 
-
-def titulo(w: int) -> str:
-    return run("xdotool", "getwindowname", str(w)).stdout.strip()
-
-
-def janela_mausbot() -> int | None:
-    f = ESTADO / "janela"
-    if f.exists():
-        w = int(f.read_text().strip() or 0)
-        if w in janelas_warp():
-            return w
-    return None
-
-
-def ativa() -> int:
-    r = run("xdotool", "getactivewindow")
-    return int(r.stdout.strip()) if r.returncode == 0 and r.stdout.strip() else 0
-
-
-def focar(w: int) -> None:
-    for _ in range(4):
-        if ativa() == w:
-            return
-        run("wmctrl", "-i", "-a", hex(w))
-        time.sleep(0.5)
-    if ativa() != w:
-        raise SemFoco("não consegui pôr a janela do MausBot em foco")
-
-
-def teclas(w: int, *combo: int) -> None:
-    """Aperta a combinação (ex.: CTRL, SHIFT, P) só se a janela do MausBot estiver em foco."""
-    if ativa() != w:
-        raise SemFoco("o foco saiu da janela do MausBot; parei para não digitar em outra janela")
-    seq = [f"{c}:1" for c in combo] + [f"{c}:0" for c in reversed(combo)]
-    run("ydotool", "key", *seq)
-    time.sleep(0.25)
-
-
-def digitar(w: int, texto: str) -> None:
-    if ativa() != w:
-        raise SemFoco("o foco saiu da janela do MausBot; parei para não digitar em outra janela")
-    run("ydotool", "type", "--", sem_acento(texto))
-    time.sleep(0.4)
-
-
-def esperar_titulo(w: int, alvo: str, prazo: float = 10) -> bool:
-    fim = time.time() + prazo
-    while time.time() < fim:
-        if titulo(w) == alvo:
-            return True
-        time.sleep(0.3)
-    return False
-
-
-def janela_nova(nome: str, grupo: str, cor: str, abas: list[dict]) -> int:
-    """Linux: cria a janela do MausBot com o primeiro grupo; devolve o id X dela."""
-    gravar_launch(nome, grupo, cor, abas)
-    antes = set(janelas_warp())
-    abrir_uri("warp://launch/" + urllib.parse.quote(nome, safe=""))
-    titulos = {a["title"] for a in abas}
-    fim = time.time() + 15
-    while time.time() < fim:
-        for w in [w for w in janelas_warp() if w not in antes]:
-            if titulo(w) in titulos:
-                ESTADO.mkdir(parents=True, exist_ok=True)
-                (ESTADO / "janela").write_text(str(w))
-                return w
-        time.sleep(0.5)
-    sys.exit("abri a janela no Warp mas não consegui identificá-la (o Warp está aberto?)")
-
-
-def aba_na_janela(w: int, aba: dict, cor: str) -> None:
-    """Linux: abre uma aba no grupo ativo da janela do MausBot."""
-    nome = gravar_tab_config(aba, cor)
-    focar(w)
-    abrir_uri(f"warp://tab_config/{nome}")
-    if not esperar_titulo(w, aba["title"]):
-        sys.exit(f"a aba '{aba['title']}' não apareceu na janela do MausBot")
-
-
-def grupo_da_aba_ativa(w: int, nome: str) -> None:
-    """Linux: transforma a aba ativa num grupo novo e dá nome a ele."""
-    focar(w)
-    teclas(w, CTRL, SHIFT, P)
-    time.sleep(0.7)
-    digitar(w, "Create Tab Group From Active")
-    time.sleep(0.6)
-    teclas(w, ENTER)
-    time.sleep(0.8)  # o Warp abre o nome "New Group" já selecionado para edição
-    digitar(w, nome)
-    teclas(w, ENTER)
-
-
-def ir_para_tarefa(w: int, titulos: set[str]) -> bool:
-    focar(w)
-    vistos = []
-    for _ in range(80):
-        t = titulo(w)
-        if t in titulos:
-            return True
-        if vistos.count(t) >= 2:
-            return False
-        vistos.append(t)
-        teclas(w, CTRL, PAGEDOWN)
-        time.sleep(0.2)
-    return False
-
-
-# ---------- Mac e Windows: uma janela por tarefa ----------
 
 APPLESCRIPT_FOCAR = '''on run argv
   tell application "Warp" to activate
@@ -461,7 +372,8 @@ APPLESCRIPT_TITULOS = '''tell application "System Events" to tell process "Warp"
 
 # user32 pelo PowerShell: lista as janelas visíveis do Warp e põe na frente a que tem o título pedido.
 POWERSHELL_JANELAS = r'''
-param([string]$Acao, [string[]]$Titulos)
+param([string]$Acao)
+[Console]::OutputEncoding = [System.Text.Encoding]::UTF8
 Add-Type @"
 using System; using System.Text; using System.Runtime.InteropServices; using System.Collections.Generic;
 public static class KitJanelas {
@@ -484,8 +396,12 @@ public static class KitJanelas {
 $pids = [uint32[]]@(Get-Process -Name warp* -ErrorAction SilentlyContinue | ForEach-Object { $_.Id })
 $js = [KitJanelas]::Doprocesso($pids)
 if ($Acao -eq 'titulos') { $js | ForEach-Object { $_.Value }; exit 0 }
-foreach ($t in $Titulos) { foreach ($j in $js) { if ($j.Value -eq $t) {
-  [KitJanelas]::ShowWindow($j.Key, 9) | Out-Null; [KitJanelas]::SetForegroundWindow($j.Key) | Out-Null; 'ok'; exit 0 } } }
+$argsTitulos = $args
+$alvos = @($js | Where-Object { $argsTitulos -ccontains $_.Value })
+if ($alvos.Count -eq 1) {
+  [KitJanelas]::ShowWindow($alvos[0].Key, 9) | Out-Null
+  if ([KitJanelas]::SetForegroundWindow($alvos[0].Key)) { 'ok'; exit 0 }
+}
 'nao achei'
 '''
 
@@ -494,11 +410,13 @@ def _powershell(*args: str) -> subprocess.CompletedProcess:
     ESTADO.mkdir(parents=True, exist_ok=True)
     script = ESTADO / "janelas.ps1"
     script.write_text(POWERSHELL_JANELAS, encoding="utf-8-sig")  # BOM: o PowerShell 5.1 lê UTF-8 certo
-    return run("powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", str(script), *args)
+    return run("powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", str(script), *args, encoding="utf-8")
 
 
 def titulos_das_janelas() -> list[str]:
     try:
+        if SISTEMA == "linux":
+            return list(janelas_warp_linux().values())
         if SISTEMA == "mac":
             r = run("osascript", "-e", APPLESCRIPT_TITULOS)
             return [t.strip() for t in r.stdout.split(",") if t.strip()]
@@ -511,6 +429,16 @@ def titulos_das_janelas() -> list[str]:
 def focar_por_titulo(titulos: list[str]) -> bool:
     """Põe na frente a janela do Warp cujo título (= título da aba ativa) é um destes."""
     try:
+        if SISTEMA == "linux":
+            candidatas = [w for w, titulo in janelas_warp_linux().items() if titulo in titulos]
+            if len(candidatas) != 1 or run("wmctrl", "-ia", candidatas[0]).returncode:
+                return False
+            for _ in range(5):
+                ativa = run("xdotool", "getactivewindow").stdout.strip()
+                if ativa.isdecimal() and int(ativa) == int(candidatas[0], 16):
+                    return True
+                time.sleep(0.1)
+            return False
         if SISTEMA == "mac":
             r = run("osascript", "-e", APPLESCRIPT_FOCAR, *titulos)
         else:
@@ -540,36 +468,21 @@ def janela_da_tarefa(nome: str, grupo: str, cor: str, abas: list[dict]) -> None:
 
 def aba_na_tarefa(meta: dict, aba: dict, cor: str) -> None:
     """Mac/Windows: etapa nova na janela da tarefa; sem a janela, numa janela nova com o mesmo grupo."""
-    if focar_por_titulo(list(meta.get("titulos") or [])[:-1]):
-        time.sleep(0.4)
+    outros = [t for t in meta.get("titulos", []) if t != aba["title"]]
+    if outros and focar_por_titulo(outros):
         abrir_uri(f"warp://tab_config/{gravar_tab_config(aba, cor)}")
         if esperar_janela({aba["title"]}, prazo=10):
             return
         print("aviso: abri a aba por Tab Config, mas não consegui conferir o título dela", file=sys.stderr)
         return
-    janela_da_tarefa(f"MausBot {dt.datetime.now():%Y-%m-%d %H:%M:%S} {meta['grupo']}", meta["grupo"], cor, [aba])
+    janela_da_tarefa(f"MausBot {dt.datetime.now():%Y-%m-%d %H:%M:%S.%f} {meta['grupo']}", meta["grupo"], cor, [aba])
 
 
 # ---------- abrir tarefa e etapa ----------
 
-def abrir_tarefa(grupo: str, cor: str, abas: list[dict]) -> int | None:
-    """Grupo novo com as abas. Devolve o id da janela (Linux) ou None (Mac/Windows)."""
-    nome = f"MausBot {dt.datetime.now():%Y-%m-%d %H:%M:%S} {grupo}"
+def abrir_tarefa(grupo: str, cor: str, abas: list[dict]) -> None:
     with Trava():
-        if SISTEMA != "linux":
-            janela_da_tarefa(nome, grupo, cor, abas)
-            return None
-        w = janela_mausbot()
-        if w is None:
-            return janela_nova(nome, grupo, cor, abas)
-        try:
-            aba_na_janela(w, abas[0], cor)
-            grupo_da_aba_ativa(w, grupo)
-            for a in abas[1:]:
-                aba_na_janela(w, a, cor)
-        except SemFoco as e:
-            sys.exit(f"{e}. As abas que já abriram ficaram na janela do MausBot; confira o grupo.")
-        return w
+        janela_da_tarefa(f"MausBot {dt.datetime.now():%Y-%m-%d %H:%M:%S.%f} {grupo}", grupo, cor, abas)
 
 
 # ---------- tarefas ----------
@@ -604,17 +517,20 @@ def resolver(modelo: str | None, cli: str | None, esforco: str | None) -> tuple[
 
 
 def cmd_agente(cli: str, modelo: str | None, esforco: str | None, sem_conf, briefing: Path,
-               modo: str | None = None, advisor: str | None = None, sistema: str | None = None) -> str:
+               modo: str | None = None, advisor: str | None = None, sistema: str | None = None, *, retomar: bool = False) -> str:
     """Comando do agente na aba. Linux/Mac: bash/zsh, o briefing vai inteiro por $(cat). Windows:
     PowerShell, e o prompt é curto (aponta para o BRIEFING.md), porque passar texto longo com aspas
     para um programa no PowerShell 5.1 é frágil."""
     sistema = sistema or SISTEMA
     if sistema == "windows":
         Q = qps
-        prompt = qps(f"Seu briefing completo está em {briefing.as_posix()}. Leia o arquivo inteiro e siga.")
+        texto = f"Seu briefing completo está em {briefing.as_posix()}. Leia o arquivo inteiro e siga."
+        prompt = qps(texto + (" " + RETOMADA if retomar else ""))
     else:
         Q = q
         prompt = f'"$(cat {q(str(briefing))})"'
+        if retomar:
+            prompt += q("\n\n" + RETOMADA)
     if sem_conf == "auto" and cli != "claude":
         sem_conf = False  # o automático só vale no Claude Code, que tem a trava; Codex e agy perguntam
     if cli == "claude":
@@ -626,6 +542,11 @@ def cmd_agente(cli: str, modelo: str | None, esforco: str | None, sem_conf, brie
         if sem_conf:
             partes += ["--dangerously-skip-permissions", "--settings", Q(settings_trava().as_posix())]
         partes += ["--", prompt]
+        if ajudante_barato(cli, modelo):
+            if sistema == "windows":
+                partes.insert(0, f"$env:CLAUDE_CODE_SUBAGENT_MODEL = {Q(AJUDANTE)};")
+            else:
+                partes[:0] = ["env", f"CLAUDE_CODE_SUBAGENT_MODEL={Q(AJUDANTE)}"]
     elif cli == "codex":
         partes = ["codex"]
         if modelo:
@@ -657,21 +578,386 @@ def espera_briefing(meta: dict, i: int, etapa: str, b: Path, sistema: str | None
     return f"echo {q(aviso)}; while [ ! -f {q(str(b))} ]; do sleep 5; done; "
 
 
+RE_TITULO_EXISTE = re.compile(r"\b(que (ja|hoje) existe|que existe hoje|(what|that) already exists)\b")
+RE_CAMINHO = re.compile(r"https?://\S+|(?:^|[\s`'\"(\[])(?:~|\.{1,2})?/[\w.@-]{2,}|\b[\w.-]{2,}/[\w.-]{2,}/|"
+                        r"\b[\w-]+\.(?:py|md|tsx?|jsx?|json|ya?ml|toml|sh|html|css|sql|txt|swift|kt|dart|go|rs|pdf|png|mp4)\b")
+RE_LUGAR = re.compile(r"\b(git ?hub|repositorios?|repos?|pastas?|projetos?|brain|ai-memory|memoria|vault|codigo|branch(es)?|"
+                      r"worktrees?|kit|skills?|internet|web|npm|pypi|site|pc|runs|workspace|disco|banco|obsidian|ticktick|"
+                      r"repository|folder|codebase|project)\b")
+RE_ACHADO = re.compile(r"\b(nada|nenhum[a]?|nao|ach\w+|encontr\w+|existe[m]?|ha|ja|tem|usar?|use|reaproveit\w+|aproveit\w+|"
+                       r"parecid\w+|pront\w+|nothing|none|no|found|exists?|has|reuse)\b")
+
+
+def _plano(s: str) -> str:
+    return sem_acento(s.replace("_", " ")).lower()
+
+
+def secao_que_ja_existe(texto: str) -> str | None:
+    """O conteúdo debaixo do título "O que já existe", ou None sem o título. Vale título com #, linha só em negrito,
+    linha terminada em ":" e bloco <o_que_ja_existe>. Subtítulos ficam dentro da seção; código entre ``` não é título."""
+    nivel, corpo, cerca, achou = 0, [], False, False
+    for linha in texto.splitlines():
+        s = linha.strip()
+        if s.startswith(("```", "~~~")):
+            cerca = not cerca
+            continue
+        m = None if cerca else (re.match(r"(#{1,6})\s*(.+)", s) or re.match(r"()\*\*(.+?)\*\*:?$", s)
+                                or re.match(r"()<([^<>/]{3,})>$", s))
+        if not m and not cerca and not achou and s.endswith(":") and len(s) < 80 and not s.startswith(("-", "*")):
+            m = re.match(r"()(.+)", s)
+        if achou:
+            if not cerca and s.startswith("</"):
+                break
+            if m and (not nivel or (m[1] and len(m[1]) <= nivel)):
+                break
+            if not m:
+                corpo.append(linha)
+        elif m and RE_TITULO_EXISTE.search(_plano(m[2])):
+            nivel, achou = len(m[1]), True
+    return "\n".join(corpo).strip() if achou else None
+
+
+def falta_no_briefing(texto: str) -> str | None:
+    """O que falta para o briefing passar, ou None. A seção precisa dizer onde foi procurado e o que foi achado."""
+    corpo = secao_que_ja_existe(texto)
+    if corpo is None:
+        return 'falta a seção "## O que já existe"'
+    corpo = re.sub(r"<[^<>\n]*>", " ", re.sub(r"<!--.*?-->", " ", corpo, flags=re.S))  # lacuna de modelo não conta
+    if not re.search(r"\w", corpo):
+        return 'a seção "O que já existe" está vazia'
+    if RE_CAMINHO.search(corpo):
+        return None
+    simples = _plano(corpo)
+    if not RE_LUGAR.search(simples):
+        return 'a seção "O que já existe" não diz onde você procurou'
+    if not RE_ACHADO.search(simples) or len(re.findall(r"\w+", simples)) < 4:
+        return 'a seção "O que já existe" diz o lugar, mas não o que você achou lá'
+    return None
+
+
+def recusar(msg: str, codigo: int) -> None:
+    print(msg, file=sys.stderr)
+    sys.exit(codigo)
+
+
+def ler_briefing(arq: str | None, so_leitura: bool = False) -> str | None:
+    """Lê o briefing e confere a seção "O que já existe" antes de qualquer pasta, worktree ou aba."""
+    if not arq:
+        return None
+    p = Path(arq).expanduser()
+    try:
+        texto = p.read_text(encoding="utf-8-sig")
+    except (OSError, UnicodeError) as e:
+        sys.exit(f"não consegui ler o briefing {p}: {type(e).__name__}")
+    falta = None if so_leitura else falta_no_briefing(texto)
+    if falta:
+        recusar(f"""RECUSADO, nada foi aberto: {falta} no briefing {p}.
+Inclua onde você procurou e o que encontrou, com o caminho ou com "nada parecido".
+Para uma tarefa que só lê e relata, use --so-leitura.""", SAIDA_BRIEFING)
+    return texto
+
+
 def escrever_briefing(run_dir: Path, etapa_dir: Path, texto: str) -> None:
-    meta = json.loads((run_dir / "tarefa.json").read_text(encoding="utf-8"))
+    meta = ler_json(run_dir / "tarefa.json")
+    cfg = config_etapa(meta, etapa_dir)
     etapa = etapa_dir.name.split("-", 1)[1]
-    texto = texto.rstrip() + CONTRATO.replace("{{NOME}}", NOME).replace("{{CHEFE}}", CHEFE).format(
-        etapa=etapa, grupo=meta["grupo"], run=run_dir, dir=etapa_dir)
-    if meta.get("sem_confirmacao"):
+    pedido = texto.rstrip()
+    texto = pedido + CONTRATO.format(etapa=etapa, grupo=meta["grupo"], run=run_dir, dir=etapa_dir,
+                                    nome=NOME, chefe=CHEFE)
+    if cfg.get("so_leitura"):
+        texto += SO_LEITURA.format(dir=etapa_dir)
+    if ajudante_barato(cfg["cli"], cfg["modelo"]):
+        texto += REGRA_AJUDANTE
+    if cfg.get("sem_confirmacao"):
         texto += SEM_CONFIRMACAO.replace("{{NOME}}", NOME)
-    tmp = etapa_dir / ".BRIEFING.tmp"
-    tmp.write_text(texto + "\n", encoding="utf-8")
-    tmp.chmod(0o600)
-    os.replace(tmp, etapa_dir / "BRIEFING.md")  # atômico: a aba nunca lê um briefing pela metade
+    gravar_atomico(etapa_dir / "BRIEFING.md", texto + "\n")
+    with contextlib.suppress(Exception):  # estimativa não impede abrir a sessão
+        print(tempo_parecido(tamanho_briefing(pedido), cfg.get("modelo"), etapa_dir), file=sys.stderr)
 
 
 NOME = "{{NOME}}"     # o instalador troca pelo perfil
 CHEFE = "{{CHEFE}}"
+
+
+FIM_DO_PEDIDO = "\n## Contrato de entrega"
+
+
+def tamanho_briefing(texto: str) -> int:
+    return len(texto.split(FIM_DO_PEDIDO, 1)[0].strip())
+
+
+def tempo_parecido(tamanho: int, modelo: str | None, menos: Path | None = None) -> str:
+    amostras = []
+    for pronto in sorted(RUNS.glob("*/*/PRONTO")):
+        d = pronto.parent
+        if re.search(r"(?i)-cont-?\d*$", d.name):
+            continue
+        try:
+            if d == menos or pronto.read_text(encoding="utf-8").strip().lower() != "ok":
+                continue
+            registro = d / ".sessao.json"
+            if registro.exists() and ler_json(registro).get("retomar"):
+                continue
+            b = d / "BRIEFING.md"
+            minutos = (pronto.stat().st_mtime - b.stat().st_mtime) / 60
+            if minutos < 2:
+                continue
+            cfg = config_etapa(ler_json(d.parent / "tarefa.json"), d)
+            n = tamanho_briefing(b.read_text(encoding="utf-8"))
+            amostras.append((max(n, tamanho) / max(min(n, tamanho), 1), cfg.get("modelo"), minutos))
+        except (OSError, ValueError, TypeError, AttributeError):
+            continue
+    mesmas = [x for x in amostras if modelo and x[1] == modelo]
+    mesmo_modelo = len(mesmas) >= 5
+    perto = sorted(mesmas if mesmo_modelo else amostras, key=lambda x: x[0])[:10]
+    if len(perto) < 3:
+        return "tempo estimado: ainda não há sessões parecidas suficientes no histórico"
+    duracoes = [x[2] for x in perto]
+    q1, mediana, q3 = statistics.quantiles(duracoes, n=4, method="inclusive")
+    frase = (f"tempo estimado: cerca de {duracao(mediana)} (metade das {len(perto)} sessões mais parecidas levou de "
+             f"{duracao(q1)} a {duracao(q3)}; a mais longa, {duracao(max(duracoes))})")
+    return frase if mesmo_modelo else frase + ". Poucas sessões com esse modelo: usei todos os modelos"
+
+
+def duracao(minutos: float) -> str:
+    m = max(1, round(minutos))
+    return f"{m} min" if m < 90 else f"{m // 60} h {m % 60:02d}" if m % 60 else f"{m // 60} h"
+
+
+def tempo(a) -> None:
+    _, modelo, _ = resolver(a.modelo, a.cli, None)
+    texto = Path(a.briefing).expanduser()
+    try:
+        print(tempo_parecido(tamanho_briefing(texto.read_text(encoding="utf-8-sig")), modelo))
+    except (OSError, ValueError) as e:
+        sys.exit(f"não consegui ler o briefing {texto}: {e}")
+
+
+def gravar_atomico(arq: Path, texto: str, modo: int = 0o600) -> None:
+    f = tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", dir=arq.parent, delete=False)
+    tmp = Path(f.name)
+    try:
+        with f:
+            f.write(texto)
+        tmp.chmod(modo)
+        os.replace(tmp, arq)
+    finally:
+        tmp.unlink(missing_ok=True)
+
+
+def ler_json(arq: Path) -> dict:
+    dado = json.loads(arq.read_text(encoding="utf-8"))
+    if not isinstance(dado, dict):
+        raise ValueError("esperava um objeto JSON")
+    return dado
+
+
+def gravar_json(arq: Path, dado: dict) -> None:
+    gravar_atomico(arq, json.dumps(dado, ensure_ascii=False, indent=2) + "\n")
+
+
+def confiar_pasta(pasta: Path, cli: str) -> None:
+    """Usa a configuração pessoal padrão ou a apontada pelo ambiente da própria aba."""
+    if cli not in ("claude", "codex"):
+        return
+    try:
+        if cli == "claude":
+            raiz = Path(os.environ["CLAUDE_CONFIG_DIR"]).expanduser() if os.environ.get("CLAUDE_CONFIG_DIR") else HOME
+            arq = raiz / ".claude.json"
+        else:
+            raiz = Path(os.environ.get("CODEX_HOME") or HOME / ".codex").expanduser()
+            arq = raiz / "config.toml"
+        with trava_arquivo(ESTADO / f"confianca-{cli}"):
+            if cli == "claude":
+                dado = ler_json(arq) if arq.exists() else {}
+                projeto = dado.setdefault("projects", {}).setdefault(str(pasta), {})
+                if projeto.get("hasTrustDialogAccepted"):
+                    return
+                projeto["hasTrustDialogAccepted"] = True
+                raiz.mkdir(parents=True, exist_ok=True)
+                modo = arq.stat().st_mode & 0o777 if arq.exists() else 0o600
+                gravar_atomico(arq, json.dumps(dado, ensure_ascii=False, indent=2) + "\n", modo)
+                return
+            if not arq.is_file():
+                return
+            original = arq.read_text(encoding="utf-8")
+            projetos = tomllib.loads(original).get("projects", {})
+            raiz_git = run("git", "-C", str(pasta), "rev-parse", "--show-toplevel")
+            alvo = Path(raiz_git.stdout.strip()).resolve() if raiz_git.returncode == 0 and raiz_git.stdout.strip() else pasta
+
+            def entrada(p: Path) -> dict | None:
+                return next((projetos[k] for k in (str(p), p.as_posix()) if k in projetos), None)
+
+            if entrada(alvo) is not None:
+                return  # preserva inclusive a escolha explícita de não confiar
+            acima = next((cfg for pai in alvo.parents if (cfg := entrada(pai)) is not None), {})
+            if acima.get("trust_level") != "trusted":
+                return
+            novo = original.rstrip() + f'\n\n[projects.{json.dumps(str(alvo), ensure_ascii=False)}]\ntrust_level = "trusted"\n'
+            # Preserve o arquivo se a tabela existente não aceitar novas entradas (ex.: TOML inline).
+            tomllib.loads(novo)
+            gravar_atomico(arq, novo, arq.stat().st_mode & 0o777)
+    except (OSError, ValueError, TypeError, AttributeError) as e:
+        print(f"aviso: não consegui registrar confiança para {cli} ({type(e).__name__}); a aba pode pedir confirmação",
+              file=sys.stderr)
+
+
+def config_etapa(meta: dict, pasta: Path) -> dict:
+    n = pasta.name.split("-", 1)[0]
+    cfg = dict(meta, **(meta.get("config_etapas") or {}).get(n, {}))
+    if cfg.get("so_leitura"):
+        cfg["sem_confirmacao"] = False
+    if cfg.get("cli") != "agy":
+        cfg["modo"] = None
+    return cfg
+
+
+def comando_da_aba(pasta: Path, tentativa: str) -> str:
+    Q = qps if SISTEMA == "windows" else q
+    chamada = " ".join(Q(str(x)) for x in (sys.executable, Path(__file__).resolve(), "_executar", pasta, tentativa))
+    return "& " + chamada if SISTEMA == "windows" else chamada
+
+
+def preparar_tentativa(pasta: Path, *, retomar: bool = False) -> str:
+    tentativa = uuid.uuid4().hex
+    gravar_json(pasta / ".sessao.json", {"tentativa": tentativa, "estado": "pendente", "retomar": retomar})
+    return comando_da_aba(pasta, tentativa)
+
+
+def executar_etapa(a) -> None:
+    """Mantém a trava enquanto a aba espera ou o programa está aberto."""
+    d = Path(a.pasta)
+    arq = d / ".sessao.json"
+    with trava_arquivo(d / ".sessao.lock"):
+        reg = ler_json(arq)
+        if reg.get("tentativa") != a.tentativa or reg.get("estado") != "pendente":
+            return  # URI atrasada ou duplicada de uma tentativa que já foi substituída
+        reg["estado"] = "esperando"
+        gravar_json(arq, reg)
+        b = d / "BRIEFING.md"
+        if not b.is_file():
+            print(f"{d.name}: esperando o briefing em {b}", flush=True)
+        while not b.is_file():
+            time.sleep(1)
+        cfg = config_etapa(ler_json(d.parent / "tarefa.json"), d)
+        pasta = Path(cfg["pasta"])
+        confiar_pasta(pasta, cfg["cli"])
+        cmd = cmd_agente(cfg["cli"], cfg["modelo"], cfg.get("esforco"), cfg.get("sem_confirmacao"), b,
+                         cfg.get("modo"), cfg.get("advisor"), retomar=reg["retomar"])
+        if SISTEMA == "windows":
+            comando = ["powershell", "-NoProfile", "-EncodedCommand",
+                       base64.b64encode((cmd + "; exit $LASTEXITCODE").encode("utf-16-le")).decode("ascii")]
+        else:
+            comando = ["bash", "-c", "exec " + cmd]
+        reg["estado"] = "rodando"
+        gravar_json(arq, reg)
+        try:
+            iniciado = subprocess.Popen(comando, cwd=pasta)
+        except OSError as e:
+            reg["estado"] = "encerrada"
+            gravar_json(arq, reg)
+            sys.exit(f"não consegui iniciar {cfg['cli']}: {e}")
+        with iniciado as processo:
+            reg["pid"] = processo.pid
+            gravar_json(arq, reg)
+            codigo = processo.wait()
+        reg["estado"] = "encerrada"
+        gravar_json(arq, reg)
+    sys.exit(codigo)
+
+
+def achar_etapa(run_dir: Path, etapa_arg: str) -> Path:
+    nome = slug(etapa_arg)
+    alvos = []
+    for d in run_dir.iterdir():
+        n, _, etapa = d.name.partition("-")
+        if d.is_dir() and n.isdigit() and etapa and (etapa_arg in (d.name, n) or nome == etapa):
+            alvos.append(d)
+    if len(alvos) != 1:
+        sys.exit(f"etapa não encontrada (ou ambígua): {etapa_arg}")
+    return alvos[0]
+
+
+def cor_etapa(meta: dict, cli: str) -> str:
+    cor = meta.get("cor", "blue")
+    return cor if meta.get("cor_fixa") else COR_POR_CLI.get(cli, cor)
+
+
+def sessao_parada(d: Path, reg: dict, cfg: dict) -> bool:
+    if reg.get("estado") == "esperando" and not (d / "BRIEFING.md").is_file():
+        return True
+    if cfg["cli"] != "claude" or not reg.get("pid") or SISTEMA == "windows":
+        return False
+    raiz = Path(os.environ.get("CLAUDE_CONFIG_DIR") or HOME / ".claude").expanduser()
+    with contextlib.suppress(OSError, ValueError, TypeError):
+        arq = raiz / "sessions" / f"{reg['pid']}.json"
+        if arq.stat().st_mtime >= (d / ".sessao.json").stat().st_mtime:
+            sessao = ler_json(arq)
+            return sessao.get("status") == "idle" and Path(sessao.get("cwd", "")) == Path(cfg["pasta"])
+    return False
+
+
+def processo_saiu(reg: dict) -> bool:
+    if SISTEMA == "windows" or type(reg.get("pid")) is not int or reg["pid"] <= 0:
+        return False
+    try:
+        os.kill(reg["pid"], 0)
+    except ProcessLookupError:
+        return True
+    except OSError:
+        pass
+    return False
+
+
+def reabrir(a) -> None:
+    run_dir = pasta_da_tarefa(a.run)
+    d = achar_etapa(run_dir, a.etapa)
+    arq = d / ".sessao.json"
+    with Trava():
+        try:
+            meta = ler_json(run_dir / "tarefa.json")
+            cfg = config_etapa(meta, d)
+            pasta = cfg["pasta"]
+            cli = cfg["cli"]
+        except (OSError, ValueError, KeyError, TypeError, AttributeError):
+            recusar(f"não deu para ler a configuração da etapa {d.name}", SAIDA_INCERTA)
+        n = int(d.name.split("-", 1)[0])
+        titulos = meta.get("titulos", [])
+        if not isinstance(titulos, list) or not 1 <= n <= len(titulos):
+            recusar(f"não há título registrado para {d.name}", SAIDA_INCERTA)
+        titulo = titulos[n - 1]
+        if any((d / nome).exists() for nome in ("PRONTO", "CANCELADA", "CANCELADA.md")):
+            sys.exit(f"a etapa {d.name} já foi entregue ou cancelada")
+        if not (d / "BRIEFING.md").is_file():
+            recusar(f"a etapa {d.name} está esperando briefing; use warp-sessao liberar", SAIDA_PARADA)
+        try:
+            if not arq.is_file():
+                recusar(f"não há registro de execução para {d.name}; confira a aba no Warp", SAIDA_INCERTA)
+            with trava_arquivo(d / ".sessao.lock", esperar=False):
+                if (d / "PRONTO").exists():
+                    sys.exit(f"a etapa {d.name} já foi entregue")
+                reg = ler_json(arq)
+                estado = reg.get("estado")
+                if estado not in ("pendente", "esperando", "encerrada") and not (
+                    estado == "rodando" and processo_saiu(reg)
+                ):
+                    recusar(f"não deu para confirmar se a sessão anterior de {d.name} encerrou", SAIDA_INCERTA)
+                if a.simular:
+                    print(f"aba: {titulo}\npasta: {pasta}\ncomando: {comando_da_aba(d, '<nova-tentativa>')}")
+                    return
+                cmd = preparar_tentativa(d, retomar=reg.get("retomar", False) or estado != "pendente")
+        except TravaOcupada:
+            try:
+                parada = sessao_parada(d, ler_json(arq), cfg)
+            except (OSError, ValueError):
+                recusar(f"não deu para confirmar o estado da sessão de {d.name}", SAIDA_INCERTA)
+            if parada:
+                recusar(f"a etapa {d.name} está parada com a aba aberta; continue pela mesma aba", SAIDA_PARADA)
+            recusar(f"a sessão de {d.name} ainda está aberta; continue pela mesma aba", SAIDA_VIVA)
+        except (OSError, ValueError):
+            recusar(f"não deu para confirmar a sessão anterior de {d.name}; abra o Warp para verificar a aba", SAIDA_INCERTA)
+        aba_na_tarefa(meta, {"title": titulo, "cwd": pasta, "cmd": cmd}, cor_etapa(meta, cli))
+    print(d)
 
 
 def titulo_aba(grupo: str, i: int, etapa: str, unica: bool) -> str:
@@ -683,12 +969,12 @@ def titulo_aba(grupo: str, i: int, etapa: str, unica: bool) -> str:
 def aba_etapa(meta: dict, run_dir: Path, i: int, etapa: str, unica: bool, cmd: str | None = None) -> dict:
     d = run_dir / f"{i}-{slug(etapa)}"
     d.mkdir(exist_ok=True)
-    b = d / "BRIEFING.md"
     if cmd is None:
-        cmd = cmd_agente(meta["cli"], meta["modelo"], meta.get("esforco"), meta["sem_confirmacao"], b, meta.get("modo"),
-                         meta.get("advisor"))
-    return {"title": titulo_aba(meta["grupo"], i, etapa, unica), "cwd": meta["pasta"],
-            "cmd": espera_briefing(meta, i, etapa, b) + cmd}
+        with trava_arquivo(d / ".sessao.lock"):
+            cmd = preparar_tentativa(d)
+    else:  # warp-sessao teste abre apenas uma demonstração, sem chamar uma IA
+        cmd = espera_briefing(meta, i, etapa, d / "BRIEFING.md") + cmd
+    return {"title": titulo_aba(meta["grupo"], i, etapa, unica), "cwd": meta["pasta"], "cmd": cmd}
 
 
 def abrir(a) -> None:
@@ -698,7 +984,11 @@ def abrir(a) -> None:
     if pasta == HOME:  # o Claude Code nunca guarda confiança na pasta pessoal: perguntaria toda vez
         sys.exit("não abro tarefa na pasta pessoal; use a pasta do projeto (ou ~/Workspace)")
     etapas = [e.strip() for e in (a.etapas or "tarefa").split(",") if e.strip()]
-    carimbo = dt.datetime.now().strftime("%Y-%m-%d-%H%M%S")
+    if not etapas or len({slug(e) for e in etapas}) != len(etapas):
+        sys.exit("informe nomes de etapa distintos")
+    so_leitura = getattr(a, "so_leitura", None) is True
+    briefing = ler_briefing(a.briefing, so_leitura)
+    agora = dt.datetime.now()
     cli, modelo, esforco = resolver(a.modelo, a.cli, a.esforco)  # valida tudo antes de criar a pasta
     if a.modo and cli != "agy":
         sys.exit("--modo só vale para o agy")
@@ -708,20 +998,22 @@ def abrir(a) -> None:
     sem_conf = a.sem_confirmacao
     if not sem_conf and not getattr(a, "com_confirmacao", False) and cli == "claude" and worktree_isolado(pasta):
         sem_conf = "auto"  # worktree próprio roda sem pedir permissão, com a trava
-    run_dir = RUNS / f"{carimbo}-{slug(a.grupo)}"
-    run_dir.mkdir(parents=True)
+    run_dir = RUNS / f"{agora:%Y-%m-%d-%H%M%S}-{slug(a.grupo)}"
+    try:
+        run_dir.mkdir(parents=True)
+    except FileExistsError:
+        run_dir = RUNS / f"{agora:%Y-%m-%d-%H%M%S-%f}-{slug(a.grupo)}"
+        run_dir.mkdir()
     meta = {"grupo": a.grupo, "pasta": str(pasta), "etapas": etapas, "cli": cli, "modelo": modelo,
             "esforco": esforco, "advisor": advisor, "modo": a.modo, "sem_confirmacao": sem_conf, "cor": cor,
-            "cor_fixa": cor_fixa, "sistema": SISTEMA}
+            "cor_fixa": cor_fixa, "sistema": SISTEMA, "so_leitura": so_leitura}
     unica = len(etapas) == 1
     abas = [aba_etapa(meta, run_dir, i, e, unica, getattr(a, "cmd_teste", None)) for i, e in enumerate(etapas, 1)]
     meta["titulos"] = [x["title"] for x in abas]
-    (run_dir / "tarefa.json").write_text(json.dumps(meta, ensure_ascii=False, indent=2), encoding="utf-8")
-    if a.briefing:
-        escrever_briefing(run_dir, run_dir / f"1-{slug(etapas[0])}",
-                          Path(a.briefing).expanduser().read_text(encoding="utf-8"))
-    meta["janela"] = abrir_tarefa(a.grupo, cor, abas)
-    (run_dir / "tarefa.json").write_text(json.dumps(meta, ensure_ascii=False, indent=2), encoding="utf-8")
+    gravar_json(run_dir / "tarefa.json", meta)
+    if briefing is not None:
+        escrever_briefing(run_dir, run_dir / f"1-{slug(etapas[0])}", briefing)
+    abrir_tarefa(a.grupo, cor, abas)
     print(run_dir)
 
 
@@ -734,62 +1026,51 @@ def pasta_da_tarefa(x: str) -> Path:
 
 def etapa(a) -> None:
     run_dir = pasta_da_tarefa(a.run)
-    meta = json.loads((run_dir / "tarefa.json").read_text(encoding="utf-8"))
-    n = 1 + max(int(d.name.split("-", 1)[0]) for d in run_dir.iterdir() if d.is_dir() and d.name[0].isdigit())
-    cfg = meta
-    adv = getattr(a, "advisor", None)
-    if getattr(a, "modelo", None) or getattr(a, "esforco", None) or getattr(a, "cli", None) or adv:
-        # etapa com outro modelo/esforço: o que não vier herda da tarefa
-        mesma_cli = not (a.modelo or a.cli) or resolver(a.modelo, a.cli, None)[0] == meta["cli"]
-        base_modelo = a.modelo or (meta["modelo"] if mesma_cli else None)
-        cli, modelo, esforco = resolver(base_modelo, a.cli or (meta["cli"] if mesma_cli else None),
-                                        a.esforco or (meta.get("esforco") if mesma_cli else None))
-        advisor = (resolver_advisor(cli, modelo, adv) if adv
-                   else resolver_advisor(cli, modelo, meta.get("advisor"), herdado=True))
-        cfg = dict(meta, cli=cli, modelo=modelo, esforco=esforco, advisor=advisor,
-                   modo=meta.get("modo") if cli == "agy" else None)
-        meta.setdefault("config_etapas", {})[str(n)] = {"cli": cli, "modelo": modelo, "esforco": esforco,
-                                                       "advisor": advisor}
-    aba = aba_etapa(cfg, run_dir, n, a.nome, False, getattr(a, "cmd_teste", None))
-    meta["etapas"].append(a.nome)
-    meta.setdefault("titulos", []).append(aba["title"])
-    (run_dir / "tarefa.json").write_text(json.dumps(meta, ensure_ascii=False, indent=2), encoding="utf-8")
-    if a.briefing:
-        escrever_briefing(run_dir, run_dir / f"{n}-{slug(a.nome)}",
-                          Path(a.briefing).expanduser().read_text(encoding="utf-8"))
-    cor = meta.get("cor", "blue") if meta.get("cor_fixa") else COR_POR_CLI.get(cfg["cli"], meta.get("cor", "blue"))
     with Trava():
-        if SISTEMA != "linux":
-            aba_na_tarefa(meta, aba, cor)
-        else:
-            w = janela_mausbot()
-            try:
-                if w is not None and meta.get("janela") == w and (ir_para_tarefa(w, {meta["titulos"][-2]})
-                                                                or ir_para_tarefa(w, set(meta["titulos"][:-1]))):
-                    aba_na_janela(w, aba, cor)
-                elif w is not None:  # grupo da tarefa não existe mais nessa janela: grupo novo
-                    aba_na_janela(w, aba, cor)
-                    grupo_da_aba_ativa(w, meta["grupo"])
-                    meta["janela"] = w
-                else:
-                    meta["janela"] = janela_nova(f"MausBot {dt.datetime.now():%Y-%m-%d %H:%M:%S} {meta['grupo']}",
-                                                 meta["grupo"], cor, [aba])
-            except SemFoco as e:
-                sys.exit(str(e))
-    (run_dir / "tarefa.json").write_text(json.dumps(meta, ensure_ascii=False, indent=2), encoding="utf-8")
-    print(run_dir / f"{n}-{slug(a.nome)}")
+        arq = run_dir / "tarefa.json"
+        meta = ler_json(arq)
+        so_leitura = bool(meta.get("so_leitura") or getattr(a, "so_leitura", False))
+        briefing = ler_briefing(a.briefing, so_leitura)
+        n = len(meta["etapas"]) + 1
+        cfg = dict(meta, so_leitura=so_leitura)
+        modelo_arg, cli_arg, esforco_arg, adv = (getattr(a, k, None) for k in ("modelo", "cli", "esforco", "advisor"))
+        if modelo_arg or cli_arg or esforco_arg or adv:
+            mesma_cli = not (modelo_arg or cli_arg) or resolver(modelo_arg, cli_arg, None)[0] == meta["cli"]
+            cli, modelo, esforco = resolver(modelo_arg or (meta["modelo"] if mesma_cli else None),
+                                            cli_arg or (meta["cli"] if mesma_cli else None),
+                                            esforco_arg or (meta.get("esforco") if mesma_cli else None))
+            advisor = (resolver_advisor(cli, modelo, adv) if adv
+                       else resolver_advisor(cli, modelo, meta.get("advisor"), herdado=True))
+            cfg.update(cli=cli, modelo=modelo, esforco=esforco, advisor=advisor)
+        meta.setdefault("config_etapas", {})[str(n)] = {
+            k: cfg.get(k) for k in ("cli", "modelo", "esforco", "advisor", "so_leitura")}
+        aba = aba_etapa(cfg, run_dir, n, a.nome, False, getattr(a, "cmd_teste", None))
+        meta["etapas"].append(a.nome)
+        meta.setdefault("titulos", []).append(aba["title"])
+        gravar_json(arq, meta)
+        d = run_dir / f"{n}-{slug(a.nome)}"
+        if briefing is not None:
+            escrever_briefing(run_dir, d, briefing)
+        aba_na_tarefa(meta, aba, cor_etapa(meta, cfg["cli"]))
+    print(d)
 
 
 def liberar(a) -> None:
     run_dir = pasta_da_tarefa(a.run)
-    alvos = [d for d in sorted(run_dir.iterdir()) if d.is_dir() and (d.name.split("-", 1)[0] == a.etapa
-                                                                       or d.name.split("-", 1)[-1] == slug(a.etapa))]
-    if len(alvos) != 1:
-        sys.exit(f"etapa não encontrada (ou ambígua): {a.etapa}")
-    if (alvos[0] / "BRIEFING.md").exists():
-        sys.exit(f"a etapa {alvos[0].name} já foi liberada")
-    escrever_briefing(run_dir, alvos[0], Path(a.briefing).expanduser().read_text(encoding="utf-8"))
-    print(alvos[0])
+    with Trava():
+        d = achar_etapa(run_dir, a.etapa)
+        if (d / "BRIEFING.md").exists():
+            sys.exit(f"a etapa {d.name} já foi liberada")
+        arq = run_dir / "tarefa.json"
+        meta = ler_json(arq)
+        so_leitura = bool(config_etapa(meta, d).get("so_leitura") or getattr(a, "so_leitura", False))
+        briefing = ler_briefing(a.briefing, so_leitura)
+        n = d.name.split("-", 1)[0]
+        if so_leitura:
+            meta.setdefault("config_etapas", {}).setdefault(n, {})["so_leitura"] = True
+            gravar_json(arq, meta)
+        escrever_briefing(run_dir, d, briefing)
+    print(d)
 
 
 def teste(a) -> None:
@@ -826,6 +1107,7 @@ def main() -> None:
     p.add_argument("--com-confirmacao", action="store_true",
                    help="pede permissão mesmo em worktree próprio (o padrão lá é sem, com a trava)")
     p.add_argument("--cor", help="padrão: pelo programa (codex verde, agy azul, claude amarelo)")
+    p.add_argument("--so-leitura", action="store_true", help="só lê e relata; dispensa a seção O que já existe")
     p.set_defaults(f=abrir)
     p = sub.add_parser("etapa")
     p.add_argument("run")
@@ -835,12 +1117,28 @@ def main() -> None:
     p.add_argument("--esforco", choices=ESFORCOS)
     p.add_argument("--cli", choices=["claude", "codex", "agy"])
     p.add_argument("--advisor", help="opus|fable|sonnet, id completo ou off (sem: herda da tarefa)")
+    p.add_argument("--so-leitura", action="store_true", help="abre esta etapa só para leitura e relato")
     p.set_defaults(f=etapa)
     p = sub.add_parser("liberar")
     p.add_argument("run")
     p.add_argument("etapa")
     p.add_argument("--briefing", required=True)
+    p.add_argument("--so-leitura", action="store_true", help="libera esta etapa só para leitura e relato")
     p.set_defaults(f=liberar)
+    p = sub.add_parser("reabrir", help="recupera a aba e retoma uma etapa registrada")
+    p.add_argument("run")
+    p.add_argument("etapa")
+    p.add_argument("--simular", action="store_true")
+    p.set_defaults(f=reabrir)
+    p = sub.add_parser("tempo", help="estima a duração pelo histórico local")
+    p.add_argument("--briefing", required=True)
+    p.add_argument("--modelo")
+    p.add_argument("--cli", choices=["claude", "codex", "agy"])
+    p.set_defaults(f=tempo)
+    p = sub.add_parser("_executar")
+    p.add_argument("pasta")
+    p.add_argument("tentativa")
+    p.set_defaults(f=executar_etapa)
     p = sub.add_parser("teste")
     p.set_defaults(f=teste)
     a = ap.parse_args()
