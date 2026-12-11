@@ -1,17 +1,14 @@
-# Prompt 1: o seu perfil
+# Fechar as boas-vindas
 
-Cole o texto abaixo no MausBot, na conversa com o bot padrão (o Chief of Staff). Ele usa a skill **distilly** para conhecer você. Se a skill não estiver instalada, ele avisa e diz como instalar (lista em `kit/skills/TERCEIROS.md`).
+O chefe segue este roteiro quando todos os itens de `~/.config/kit-mausbot/conhecer.md` estiverem feitos. Se quiser retomar esse fechamento, cole o texto abaixo na conversa com ele.
 
-Responda às perguntas com calma; dá para pular qualquer uma. No fim ele mostra o perfil para você aprovar.
+```text
+Quero fechar as boas-vindas usando o que já te contei.
 
----
-
-```
-Quero montar o meu perfil de dono para os meus bots saberem para quem trabalham.
-
-1. Use a skill distilly, no modo de perfil do dono (owner profile, "get to know me"). Se ela não estiver instalada, pare e me diga como instalar; não improvise sem ela.
-2. Me faça as perguntas uma de cada vez, em português, curtas. Quero cobrir: como me chamar, onde moro e meu fuso, idioma, o que eu faço (trabalho, projetos, empresa ou marca), minhas frentes de trabalho e vida, como gosto que falem comigo, o que vocês podem fazer sozinhos e o que pede o meu ok, o que nunca fazer e em que horário eu rendo mais.
-3. Não invente nada. O que eu não responder fica em branco.
-4. No fim, me mostre o perfil inteiro e espere eu aprovar antes de salvar. Salve onde a distilly salva (~/.distilly/owner/profile.md).
-5. Depois de salvo, me diga em 5 linhas o que vai no meu perfil.toml do kit (nome, idioma, fuso, frentes e pasta dos projetos), para eu conferir.
+1. Confira minha lista conhecer.md. Se houver item aberto ou adiado, continue dali, uma pergunta por vez, no dia certo.
+2. Use a skill distilly em ~/.agents/skills/distilly, no fluxo de perfil do dono (owner). Pule a coleta e use só o que eu já respondi ou confirmei na lista. Se a skill faltar, me diga como instalar usando ~/.config/kit-mausbot/TERCEIROS.md. Deixe em branco o que não sabe.
+3. Monte e mostre o meu perfil inteiro, separado da memória de zoeira. Espere eu dizer “pode salvar”. Se eu corrigir algo, mostre o texto corrigido antes de salvar.
+4. Com meu ok, salve o perfil em ~/.distilly/owner/profile.md pelo fluxo da distilly. Atualize o perfil.toml que a instalação usa, preservando as outras escolhas. Aplique o instalador do Kit de novo com esse perfil e confira se a lista continua fechada. Tenha uma cópia da lista preenchida à mão durante a instalação, para repor as respostas se ela voltar ao modelo em branco.
+5. Confira pelo MausBot quais rotinas estão pausadas e os horários que combinamos. Mostre o que ficou pronto e pergunte uma vez se pode ligar as rotinas da lista. Espere esse segundo ok e ligue só as que eu aprovar, pelas ferramentas oficiais do MausBot. Se algum ajuste falhar, diga o que faltou e mantenha a rotina afetada pausada.
+6. Depois de conferir o que ligou, diga em até cinco linhas o que ficou configurado e o que acontece amanhã de manhã.
 ```
