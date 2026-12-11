@@ -21,7 +21,7 @@ for a in "$@"; do
   esac
 done
 
-AGENTES=(kit-ciclo-diario kit-ticktick-mausbot)
+AGENTES=(kit-ciclo-diario)
 DIR_AGENTES="$HOME/Library/LaunchAgents"
 DOMINIO="gui/$(id -u)"
 

@@ -21,7 +21,7 @@ for a in "$@"; do
   esac
 done
 
-UNIDADES=(kit-ciclo-diario kit-ticktick-mausbot)
+UNIDADES=(kit-ciclo-diario)
 DIR_UNIDADES="${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user"
 
 if [ "$DESAGENDAR" = 1 ]; then

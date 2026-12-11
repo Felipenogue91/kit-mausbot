@@ -8,13 +8,20 @@ nome = "Ana"                         # como os bots vão chamar você
 idioma = "português do Brasil"       # idioma das respostas
 fuso = "America/Sao_Paulo"           # seu fuso (lista: https://en.wikipedia.org/wiki/List_of_tz_database_time_zones)
 frentes = ["Trabalho", "Projeto pessoal", "Vida pessoal"]   # as áreas da sua vida que o TickTick separa
+silencio = "22:00–07:00"             # período sem avisos
+hora_briefing = "07:00"
+hora_boa_noite = "21:30"
+
+[chefe]
+# Você pode trocar o nome e a foto do orquestrador.
+nome = "Rgbode"
+foto = "kit/assets/rgbode-avatar.png"
 
 [pastas]
 projetos = "~/Workspace/projects"    # onde ficam (ou vão ficar) seus projetos
 vault = "~/Workspace/projects/notas" # vault de notas (bot BRAIN). Deixe "" se não quiser o vault
 
 [equipe]
-chefe = "Maestro"                    # nome do seu Chief of Staff
 # bots opcionais que você quer (apague da lista os que não quer):
 opcionais = ["Studio", "Marketing", "Content Intelligence", "SEO", "BRAIN"]
 

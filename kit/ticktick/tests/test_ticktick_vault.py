@@ -10,7 +10,6 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from test_ticktick_diario import DiarioBase  # noqa: E402
 from test_ticktick_etapas import fixtures  # noqa: E402
-from test_ticktick_mausbot import CHAT, ETAPAS_1, MausBase  # noqa: E402
 
 
 class VaultBase(DiarioBase):
@@ -240,48 +239,3 @@ class TestSaidaDoTickTick(VaultBase):
         self.sync(self.fim())
         self.assertEqual(self.fake.calls, [])
         self.assertEqual(len(self.linhas()), 2)
-
-
-class TestDiarioMausBot(MausBase):
-    def nota(self):
-        return "".join(n.read_text() for n in sorted((Path(self.tmp.name) / "diario").glob("*.md")))
-
-    def test_chat_entra_no_diario_uma_vez_e_a_tarefa_fica(self):
-        self.copiar("1-antes-da-compactacao.jsonl")
-        self.passada()
-        self.copiar("2-depois-da-compactacao.jsonl", mtime=self.agora + 30)
-        self.passada(agora=self.agora + 90)
-        nota = self.nota()
-        self.assertIn("### 💬 Maestro: Organizando tarefas do dia\n", nota)
-        for e in ETAPAS_1:
-            self.assertEqual(nota.count(e), 1)
-        [t] = self.tarefas()
-        self.assertEqual(t["status"], 0)
-        self.assertFalse([1 for m, _, _ in self.fake.calls if m == "DELETE"])
-
-    def test_cursor_perdido_nao_duplica_linha(self):
-        self.copiar("1-antes-da-compactacao.jsonl")
-        self.passada()
-        (self.m.STATE_DIR / "mausbot.json").unlink()
-        self.passada(agora=self.agora + 120)
-        self.assertEqual(self.nota().count(ETAPAS_1[0]), 1)
-
-    def test_vault_fora_o_timer_escreve_depois(self):
-        pasta = Path(self.tmp.name) / "diario"
-        pasta.write_text("x")
-        self.copiar("1-antes-da-compactacao.jsonl")
-        self.assertEqual(self.passada()["erros"], 0)
-        self.assertEqual(len(self.tarefas()), 1)
-        pasta.unlink()
-        self.passada(agora=self.agora + 120)
-        self.assertIn(ETAPAS_1[1], self.nota())
-
-    def test_mensagem_na_mesma_string_do_aviso_do_sistema(self):
-        msg = ("<system-reminder>\nFile locations...\n</system-reminder>\n\n"
-               "Current time when this message was sent: x\n\nArruma o login do site")
-        self.assertEqual(self.d.pedido_mausbot(msg), "Arruma o login do site")
-        self.pasta(CHAT).joinpath("s.jsonl").write_text(json.dumps(
-            {"type": "user", "uuid": "u1", "timestamp": "2026-11-25T10:00:00Z",
-             "message": {"role": "user", "content": msg}}) + "\n")
-        self.passada()
-        self.assertEqual(self.estado()["prompt"], "Arruma o login do site")

@@ -16,7 +16,7 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 $Aqui = Split-Path -Parent $MyInvocation.MyCommand.Path
-$Tarefas = @('kit-ciclo-diario', 'kit-ticktick-mausbot')
+$Tarefas = @('kit-ciclo-diario')
 $PastaXml = Join-Path $env:USERPROFILE '.config\kit-mausbot\agendamento'
 
 $Extra = @()
