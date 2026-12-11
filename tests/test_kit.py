@@ -17,7 +17,10 @@ import xml.etree.ElementTree as ET
 from pathlib import Path
 
 RAIZ = Path(__file__).resolve().parent.parent
-CAMPOS = {"NOME", "PROJETOS", "HOME", "FRENTES", "FUSO", "IDIOMA", "VAULT", "CHEFE"}
+CAMPOS = {
+    "NOME", "PROJETOS", "HOME", "FRENTES", "FUSO", "IDIOMA", "VAULT", "CHEFE",
+    "NOME_DO_CHEFE", "SILENCIO", "LISTA_CURTA_DA_EQUIPE",
+}
 
 
 class TestTextos(unittest.TestCase):
