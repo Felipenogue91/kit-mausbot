@@ -29,7 +29,8 @@ class TestTextos(unittest.TestCase):
             if not f.is_file() or f.suffix not in {".md", ".yaml", ".py", ".sh", ".ps1", ".json", ".toml", ".html"}:
                 continue
             achados = set(re.findall(r"(?<![$\w{])\{\{([A-Z_]+)\}\}", f.read_text(encoding="utf-8-sig")))
-            self.assertLessEqual(achados, CAMPOS, f"{f}: campo desconhecido {achados - CAMPOS}")
+            campos = CAMPOS | {"NOME_DO_CHEFE"} if f == RAIZ / "receita.yaml" else CAMPOS
+            self.assertLessEqual(achados, campos, f"{f}: campo desconhecido {achados - campos}")
 
     def test_yaml(self):
         try:

@@ -1,0 +1,332 @@
+versao: 3
+mausbot_minimo: "0.1.199"
+
+regras:
+  - Siga um passo por vez. Só marque como feito depois de provar o resultado em conferir.
+  - Em quem pessoa, explique em até cinco linhas, espere a pessoa dizer "pronto" e confira. Em juntos, faça sua parte e espere em cada ação da pessoa.
+  - Use o app e a CLI oficial do MausBot. É proibido chamar a porta 8799 diretamente ou ler ou alterar arquivos internos do app.
+  - Diga o que vai instalar e de onde antes de instalar. Use as permissões normais do programa atual.
+  - Senha entra na tela de login. Token vai no local indicado, em privado, sem mostrar seu conteúdo no chat nem em logs.
+  - Grave passo atual, passos conferidos e erros sem segredos em ~/.config/kit-mausbot/receita-estado.json, também no Windows (a partir da pasta pessoal). Ao retomar, leia o estado e confira o que já foi feito antes de repetir qualquer ação.
+  - Tente se_der_erro na ordem que se aplicar. Se ainda falhar, registre o ponto exato e explique em uma linha como destravar.
+
+por_programa:
+  claude:
+    abrir: claude
+    permissoes: O Claude Code pede permissão conforme as regras da sessão. A pessoa pode aprovar comandos conhecidos pela interface, sem liberar tudo.
+    ajudante: Pode usar um ajudante de modelo barato só para ler manuais e resumir. A sessão principal instala e confere.
+    sessao_longa: Se faltar espaço na conversa, use /clear, cole o mesmo prompt e retome pelo arquivo de estado.
+    ganchos: ~/.claude/settings.json
+  codex:
+    abrir: codex --ask-for-approval on-request
+    permissoes: Quando a sessão permitir pedir acesso à rede ou a outra pasta, explique o motivo e use a aprovação do Codex.
+    ajudante: A sessão principal lê, instala e confere.
+    sessao_longa: Abra outra sessão, cole o mesmo prompt e retome pelo arquivo de estado.
+    ganchos: ~/.codex/config.toml
+  agy:
+    abrir: agy
+    permissoes: Aprove comandos conhecidos pela interface do agy quando ele pedir, sem liberar tudo.
+    ajudante: A sessão principal lê, instala e confere.
+    sessao_longa: Abra outra sessão, cole o mesmo prompt e retome pelo arquivo de estado.
+    ganchos: ~/.gemini/config/hooks.json
+    conectores: ~/.gemini/config/mcp_config.json
+
+passos:
+  - id: olhar
+    titulo: Olhar o computador
+    quem: ia
+    por_onde: sistema
+    precisa_de: []
+    faz:
+      todos: >
+        Identifique o sistema, a arquitetura, a distribuição no Linux e os programas já disponíveis:
+        Node, Python, Git, Warp, Claude Code, Codex, agy, MausBot e ai-memory. Procure o perfil e o
+        estado do kit. Pergunte nome, fuso e pasta dos projetos que ainda não estiverem no perfil.
+        Confirme os valores e grave perfil.toml a partir de perfil.exemplo.toml na pasta do kit.
+        Preserve os dados existentes. Use o nome padrão em [chefe].nome e a foto em [chefe].foto
+        do perfil de exemplo. Nas boas-vindas, a pessoa pode trocar os dois.
+    conferir:
+      - acao: Reabra o perfil e confira os dados de dono, pastas e chefe com o modelo.
+        espera: Nome, fuso e pasta confirmados, com nome e foto do chefe preenchidos. A leitura do TOML por Python fica no passo 1, quando já estiver instalado.
+    se_der_erro:
+      - Se achar um kit antigo, confirme com a pessoa que quer atualizar e reaproveite o perfil. Guarde a cópia fora dos arquivos públicos.
+      - Se o fuso ou a pasta estiverem incertos, mostre o que detectou e confirme com a pessoa antes de gravar.
+    diz_para_pessoa: "Seu computador é <sistema>. Já tem <lista>. Vou instalar <lista>."
+
+  - id: prerequisitos
+    titulo: Node, Python, Git e Warp
+    quem: ia
+    por_onde: sistema
+    precisa_de: [olhar]
+    faz:
+      linux:
+        - No Ubuntu ou Debian, instale o que faltar com apt. Pacotes comuns são git, python3, python3-venv e curl.
+        - No Fedora, use dnf para git, python3 e nodejs, se faltarem. No Linux, se faltar o Node ou for antigo, use a versão LTS de https://nodejs.org/.
+        - Instale o Warp para sua distribuição pelo pacote oficial de https://www.warp.dev/download. Se o Python da distribuição for antigo, procure uma versão suportada pela distribuição.
+      mac:
+        - Se precisar do Homebrew, use as instruções oficiais de https://brew.sh/. A pessoa digita a senha no terminal, se pedir.
+        - Use brew install node python git para os itens que faltarem e brew install --cask warp para o Warp.
+      windows:
+        - Execute no PowerShell só o que faltar da lista abaixo. Abra um novo terminal para carregar os comandos instalados.
+        - winget install -e --id OpenJS.NodeJS.LTS
+        - winget install -e --id Python.Python.3.12
+        - winget install -e --id Git.Git
+        - winget install -e --id Warp.Warp
+    conferir:
+      - comando: node -v
+        espera: Versão 20 ou mais nova.
+      - comando: npm --version
+        espera: Mostra a versão do instalador de pacotes do Node.
+      - comando:
+          linux: python3 --version
+          mac: python3 --version
+          windows: py -3 --version
+        espera: Versão 3.11 ou mais nova.
+      - comando: git --version
+        espera: Mostra a versão do Git.
+      - acao: Confira se o Python consegue importar yaml. Os dois comandos que geram a equipe e as rotinas precisam do PyYAML.
+        espera: PyYAML disponível no Python que vai rodar os geradores.
+      - acao: Abra o Warp e valide perfil.toml com tomllib no Python instalado.
+        espera: Warp aparece, ou foi dispensado pela pessoa. O perfil abre sem erro de leitura.
+    se_der_erro:
+      - Se pedir senha do sistema, espere a pessoa digitar no terminal.
+      - Se o Windows não tiver winget, use o Instalador de Aplicativo da Microsoft Store ou os instaladores oficiais dos programas.
+      - Se o Node do Linux for antigo, siga as instruções oficiais do Node.js para a versão LTS.
+      - Se faltar PyYAML, instale python3-yaml no Ubuntu ou Debian, ou python3-pyyaml no Fedora, se usar o Python do sistema. No Windows, use py -3 -m pip install --user PyYAML. Em Linux ou Mac com Python gerenciado, use um ambiente virtual local e rode os geradores nele. Guarde o caminho para retomar.
+      - Se o Warp não estiver disponível, a pessoa pode seguir sem ele. Registre a escolha em instalar.warp no perfil.
+    diz_para_pessoa: "Conferi o que o kit precisa para começar."
+
+  - id: mausbot
+    titulo: Instalar e abrir o MausBot
+    quem: pessoa
+    por_onde: site-oficial
+    precisa_de: [prerequisitos]
+    faz:
+      linux: Mostre https://www.openmausbot.com/download e indique o pacote oficial da distribuição e arquitetura. No Ubuntu, prefira o .deb. No Fedora, use o .rpm oficial quando disponível.
+      mac: Mostre https://www.openmausbot.com/download e indique o .dmg da arquitetura detectada, Apple silicon ou Intel.
+      windows: Mostre https://www.openmausbot.com/download e indique o instalador oficial do Windows.
+    conferir:
+      - acao: A pessoa abre o app, entra numa conta de IA por ele e confirma o que aparece na tela.
+        espera: App aberto e pelo menos uma IA conectada na tela. O passo 3 verifica a conexão pelo terminal.
+    se_der_erro:
+      - Se o pacote do Linux não servir, confira se a página oficial oferece um AppImage para a arquitetura.
+      - Se houver alerta do sistema, confira a origem do download com a pessoa e siga as instruções do fornecedor para o sistema.
+      - Se a conta não conectar, espere a pessoa terminar o login no site da própria IA e conferir no app.
+    diz_para_pessoa: "Instale, abra e entre numa conta de IA dentro do MausBot. Me avise quando aparecer conectada."
+
+  - id: cli-mausbot
+    titulo: Ligar o comando oficial do MausBot
+    quem: juntos
+    por_onde: cli-oficial
+    precisa_de: [mausbot]
+    faz:
+      todos: >
+        Se o comando ainda não existir, rode npm install -g openmausbot. Rode openmausbot doctor
+        para ver se já está conectado. Se precisar conectar, rode openmausbot login. A pessoa
+        compara o código do terminal com o cartão no MausBot e permite no app se for o mesmo.
+    conferir:
+      - comando: openmausbot doctor --json
+        espera: Retorna ok e mostra que há uma IA pronta.
+      - comando: openmausbot models
+        espera: Lista os modelos disponíveis na sessão conectada ao app.
+    se_der_erro:
+      - Se a instalação global falhar por permissão, use npx openmausbot no lugar de openmausbot nas etapas seguintes.
+      - Se o doctor disser que o app é antigo, atualize pelo próprio app. Se faltar uma IA, volte à tela de login do passo 2.
+      - Se o cartão não aparecer, confira se o app está aberto e repita o login.
+    diz_para_pessoa: "Agora consigo montar sua equipe pelo comando oficial do MausBot."
+
+  - id: ai-memory
+    titulo: Memória compartilhada (ai-memory)
+    quem: ia
+    por_onde: site-oficial
+    precisa_de: [prerequisitos]
+    faz:
+      linux: curl -fsSL https://github.com/akitaonrails/ai-memory/releases/latest/download/install.sh | sh
+      mac: brew install akitaonrails/tap/ai-memory
+      windows: irm https://github.com/akitaonrails/ai-memory/releases/latest/download/install.ps1 | iex
+    depois: >
+      Reaproveite o ai-memory se já estiver instalado. Rode ai-memory setup para ligar o serviço,
+      os ganchos, as skills e o conector nos programas que estiverem instalados. Use o modo nativo
+      sem busca semântica. Não habilite embeddings nem instale Ollama, repowise ou Docker.
+      Preserve uma instalação existente e confirme com a pessoa qualquer mudança no modo de busca dela.
+      Anote em privado como o conector local foi registrado pelo instalador oficial, para levá-lo à fonte compartilhada no passo 5.
+    conferir:
+      - comando: ai-memory --version
+        espera: Mostra a versão.
+      - comando: ai-memory doctor
+        espera: Serviço local e integrações instaladas estão prontos. Confira também o conector ai-memory na lista de ferramentas das IAs de terminal presentes e que a busca semântica ficou desligada.
+    se_der_erro:
+      - Se o comando não aparecer, abra um novo terminal para carregar a pasta dos programas e confira de novo.
+      - Se o setup falhar, leia o diagnóstico e siga o manual oficial do ai-memory para o sistema. Se continuar sem memória, registre o bloqueio e deixe a pessoa escolher se quer retomar sem essa peça.
+    diz_para_pessoa: "A memória compartilhada está pronta no computador."
+
+  - id: kit
+    titulo: Regras e ferramentas nas suas IAs
+    quem: ia
+    por_onde: kit
+    precisa_de: [prerequisitos, ai-memory]
+    faz:
+      linux: bash instalar.sh
+      mac: bash instalar-mac.sh
+      windows: 'powershell -ExecutionPolicy Bypass -File .\instalar.ps1'
+    antes: >
+      Rode na pasta do kit baixado, junto do perfil.toml. Se já houver fonte de conectores ou
+      regras compartilhadas, preserve o que é da pessoa e mantenha uma cópia antes de atualizar.
+    depois: >
+      Confira AGENTS.md, skills, ganchos, Warp e agendamentos do computador. Mantenha a entrada
+      local do ai-memory em ~/.agents/mcp/global.json com a configuração oficial verificada.
+      Use o executável local ai-memory com mcp-bridge --no-session-id para deixar a
+      credencial no lugar privado. Preserve os outros conectores da pessoa e rode mcp-sync.
+    conferir:
+      - comando: kit-status
+        espera: Itens escolhidos estão presentes. Agendamento novo pode aparecer como ainda não rodou.
+      - comando: mcp-sync --check
+        espera: Conectores em sincronia entre os programas instalados.
+      - comando: warp-sessao teste
+        espera: A aba de teste abre e fecha, se Warp estiver ligado no perfil.
+    se_der_erro:
+      - Se faltar um comando, abra um novo terminal. Se ainda não aparecer, confira se a pasta pessoal .local/bin está na lista de comandos do sistema.
+      - Se uma configuração antiga for necessária, recupere os trechos dela pela cópia .antes-kit criada pelo instalador.
+      - No Windows, a cópia das skills no lugar de um link é esperada quando não houver permissão para criar links.
+    diz_para_pessoa: "Suas IAs de terminal têm as mesmas regras, habilidades e conexões do kit."
+
+  - id: conectores-mausbot
+    titulo: Conectores dentro do MausBot
+    quem: juntos
+    por_onde: app
+    precisa_de: [kit, cli-mausbot]
+    faz:
+      todos: >
+        Prepare um bloco mcpServers com os conectores de que a equipe precisa (ai-memory,
+        ticktick, chrome-devtools e context7), a partir de ~/.agents/mcp/global.json. Use os
+        caminhos e a configuração desta máquina, sem copiar credenciais para o bloco mostrado.
+        A pessoa abre MausBot → Plugins → MCP servers → Add server e cola o bloco. Se o
+        TickTick pedir, a pessoa entra na conta na tela do serviço. E-mail e agenda em Apps
+        são opcionais. Deixe "Also use my Claude Code MCP servers" desligado para carregar
+        só os conectores de que os bots precisam.
+    conferir:
+      - acao: Confira "Connected" e o número de ferramentas de cada conector pela tela do app, ou peça para a pessoa ler o que apareceu.
+        espera: Os conectores exigidos pela equipe estão ligados e testados.
+    se_der_erro:
+      - Se o teste do ai-memory falhar, confira o diagnóstico do passo 4 e a configuração aceita pelo app. Use apenas o cadastro oficial de conectores.
+      - Se o TickTick pedir autorização outra vez, a pessoa refaz o login.
+    diz_para_pessoa: "Cole a configuração em Plugins → MCP servers → Add server e entre no TickTick se ele pedir."
+
+  - id: equipe
+    titulo: Equipe no MausBot
+    quem: ia
+    por_onde: cli-oficial
+    precisa_de: [cli-mausbot, conectores-mausbot]
+    faz:
+      todos: >
+        Na pasta do kit, rode kit-gerar-equipe --perfil perfil.toml e anote o caminho
+        do equipe-mausbot.yaml gerado. O chefe nasce como {{NOME_DO_CHEFE}},
+        com o nome e a foto do perfil e a skill modo-zoeira. Se a versão do app exigir o ajuste
+        da foto pela tela de perfil do bot, abra as configurações dele, clique no avatar, envie o
+        arquivo indicado pelo gerador e escolha o formato de círculo.
+        Rode openmausbot team apply "<arquivo gerado>" --dry-run e mostre o plano em português.
+        Depois rode openmausbot team apply "<arquivo gerado>". Preserve os bots que a pessoa já tem.
+    conferir:
+      - comando: openmausbot team apply "<arquivo gerado>" --check
+        espera: Código 0 e "No changes." pelo caminho principal.
+      - comando: openmausbot bots
+        espera: Lista o chefe e os bots escolhidos nas seções certas. Pela tela, confira a foto do chefe e, se usou o plano B, os demais ajustes de cada bot.
+    se_der_erro:
+      - Se o Python do comando não achar PyYAML, use o Python com PyYAML do passo 1 para executar kit/mausbot/gerar_equipe.py com os mesmos argumentos.
+      - Se faltar um modelo, rode openmausbot models e combine com a pessoa um disponível antes de trocar. Gere o arquivo e mostre o plano de novo.
+      - Se faltar a pasta de trabalho combinada, crie a pasta e retome a aplicação. O comando reaproveita o que já está certo.
+      - Se a aplicação oficial continuar bloqueada, use kit-gerar-equipe --perfil perfil.toml --template e importe pelo + → Import… no app. Confira na tela os modelos, permissões, pastas, skills e conectores, e registre que usou o plano B.
+    diz_para_pessoa: "Sua equipe está montada. O chefe se chama {{NOME_DO_CHEFE}}."
+
+  - id: rotinas
+    titulo: Criar as rotinas pausadas
+    quem: ia
+    por_onde: cli-oficial
+    precisa_de: [equipe]
+    faz:
+      todos: >
+        Com o Python e a partir da pasta do kit, rode kit/mausbot/gerar_rotinas.py
+        --perfil perfil.toml para preparar uma mensagem por bot a partir de automacoes.yaml.
+        Confira no app o que já existe e peça só as rotinas faltantes, sempre com "deixe pausada".
+        Use openmausbot send "<bot>" --task new --title "Criar minhas rotinas" --message-file
+        "<arquivo do bot>" --send-id "<identificador estável>". Guarde o identificador e a conversa
+        para conferir ou retomar sem duplicar. Na passada das 06:00, use só as sessões do terminal.
+    conferir:
+      - comando: openmausbot messages "<bot>" --task "<conversa>"
+        espera: Cada rotina aparece com nome, regra de horário e fuso. Confirme na lista de rotinas do app que todas estão pausadas.
+    se_der_erro:
+      - Se o bot pedir informação, responda na mesma conversa e repita a conferência.
+      - Se alguma rotina ficar ligada, peça para pausar na mesma conversa, ou pause pelo app, e confira novamente.
+    diz_para_pessoa: "As rotinas ficaram prontas e pausadas. {{NOME_DO_CHEFE}} pede seu ok antes de ligar."
+
+  - id: ticktick
+    titulo: TickTick no computador
+    quem: juntos
+    por_onde: site-oficial
+    precisa_de: [conectores-mausbot, kit]
+    faz:
+      todos: >
+        Instale o TickTick no computador pelo download oficial de https://ticktick.com/download.
+        Se não houver app para a distribuição, configure a versão web oficial com a pessoa.
+        A pessoa entra na própria conta. Ajude a gerar um token da API aberta pelo portal
+        https://developer.ticktick.com/ e a guardá-lo em ~/.config/ticktick-etapas/token,
+        com acesso só para ela. A pessoa cola no arquivo, sem mostrar o conteúdo no chat.
+        Pelo conector oficial, confira as listas existentes, proponha as que faltam e use
+        prompts/4-contas.md apenas como referência para o mapa das listas. Com o ok da pessoa,
+        crie as listas faltantes, incluindo "🤖 Em andamento", e grave
+        ~/.config/kit-mausbot/ticktick-listas.json. Avise que o passo seguinte instala o TickTick
+        e o app do MausBot no celular.
+    conferir:
+      - comando: ticktick-etapas conferir
+        espera: Token aceito e lista "🤖 Em andamento" encontrada. A pessoa vê as listas no computador.
+    se_der_erro:
+      - Se o token for recusado, a pessoa confere se está na conta certa e renova o token no portal.
+      - Se a lista já existir, reaproveite a existente e confira se o mapa aponta para ela.
+    diz_para_pessoa: "O TickTick do computador está ligado às suas sessões de terminal. Agora vêm os dois apps do celular."
+
+  - id: celular
+    titulo: TickTick e MausBot no celular
+    quem: pessoa
+    por_onde: app
+    precisa_de: [ticktick, equipe]
+    faz:
+      todos: >
+        A pessoa baixa TickTick e MausBot pela loja oficial e entra na mesma conta do TickTick.
+        No computador, abra MausBot → Settings → Devices → Add a device → Phone. A pessoa
+        escaneia o QR com o app do celular. Se quiser usar fora de casa, consulte as opções
+        oficiais do app e explique qualquer custo antes de a pessoa decidir.
+    conferir:
+      - acao: A pessoa confirma que vê as listas no TickTick e manda "oi" ao chefe pelo MausBot no celular.
+      - comando: openmausbot messages "{{NOME_DO_CHEFE}}"
+        espera: A mensagem de teste aparece na conversa no computador e é possível acompanhar a resposta pelo celular.
+    se_der_erro:
+      - Se o QR falhar, deixe computador e celular na mesma rede e tente o pareamento oficial outra vez.
+      - Se o problema for fora de casa, confira o teste de rede local e registre que o uso remoto depende da opção oficial escolhida.
+    diz_para_pessoa: "Abra os dois apps. No MausBot, mande um oi para {{NOME_DO_CHEFE}}."
+
+  - id: conferencia
+    titulo: Conferência final e passagem para o chefe
+    quem: ia
+    por_onde: kit
+    precisa_de: [kit, equipe, rotinas, ticktick, celular]
+    faz:
+      todos: >
+        Reúna os resultados dos passos e rode as conferências abaixo. Mostre o que ficou pronto
+        e o que falta, com uma linha por falta. Diga onde ver a equipe e como retomar. Convide a
+        pessoa a continuar a conversa com {{NOME_DO_CHEFE}}, que vai conhecê-la aos poucos e
+        pedir seu ok antes de ligar rotinas. Se o oi do celular já iniciou as boas-vindas,
+        peça para continuar na mesma conversa.
+    conferir:
+      - comando: kit-status
+        espera: Instalação e agendamentos conferidos.
+      - comando: mcp-sync --check
+        espera: Conectores em sincronia.
+      - comando: openmausbot doctor
+        espera: App acessível e uma IA pronta.
+      - comando: openmausbot team apply "<arquivo gerado>" --check
+        espera: Código 0 pelo caminho principal. Pelo plano B, use a conferência do passo da equipe.
+      - comando: ciclo-diario --agora
+        espera: Se o ciclo estiver ligado, gera a medição e o briefing na pasta mostrada pelo comando.
+    se_der_erro:
+      - Volte ao passo responsável pelo item que falhou. Registre o que a pessoa adiou e o que falta para retomar.
+    diz_para_pessoa: "Abra o MausBot e continue com {{NOME_DO_CHEFE}}. Ele vai terminar de conhecer seu jeito de trabalhar."
