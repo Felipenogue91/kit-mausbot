@@ -463,10 +463,12 @@ def main(argv=None) -> int:
     copiar(RAIZ / "prompts", cfg / "prompts", v)
     copiar(KIT / "skills" / "TERCEIROS.md", cfg / "TERCEIROS.md", v)
     conhecer = KIT / "orquestrador/conhecer.md"
-    if conhecer.is_file():
-        escrever(cfg / "conhecer.md", conhecer.read_bytes())
-    elif not (cfg / "conhecer.md").exists():
-        escrever(cfg / "conhecer.md", b"")
+    respostas = cfg / "conhecer.md"
+    if not (respostas.exists() or respostas.is_symlink()):
+        if conhecer.is_file():
+            copiar(conhecer, respostas, v)
+        else:
+            escrever(respostas, b"")
 
     copiar(KIT / "agents" / "AGENTS.md", HOME / ".agents" / "AGENTS.md", v)
     if inst.get("skills", True):

@@ -1,18 +1,21 @@
-# Estado (atualizado em 2026-12-11 21:06 por Codex)
+# Estado (atualizado em 2026-12-11 21:10 por Codex)
 
 ## Fazendo agora
 
-Integração do Kit MausBot v3 concluída neste worktree. Ordem E, B, C, F, D e A, todas a partir de `c1389178ae6057a8b61fe2e69697cde0e2057b1f`.
+Correção pós-integração implementada e validada nesta cópia. O instalador personaliza `conhecer.md` na primeira instalação e preserva o arquivo existente na reinstalação. O teste de campos conhecidos inclui os dois horários e as duas expressões de agendamento que o gerador de rotinas preenche.
 
 ## Próximo passo exato
 
-Conferir se RESULTADO.md e PRONTO estão em `8-juntar/`. Se faltarem, gravar o relatório e só então o marcador `ok`. A validação posterior em máquina Linux limpa precisa conferir a instalação, o MausBot, o Warp e o pareamento do celular.
+O relatório e o marcador da correção ficam em `9-corrigir/`, na pasta da tarefa. A validação posterior em máquina Linux limpa precisa conferir a instalação, o MausBot, o Warp e o pareamento do celular.
 
 ## Decisões em aberto
 
-Nenhuma decisão para juntar. A aprovação do tom do chefe segue pendente na conversa de teste em `kit/orquestrador/conversa-teste.md`.
+Nenhuma decisão para esta correção. A aprovação do tom do chefe segue pendente na conversa de teste em `kit/orquestrador/conversa-teste.md`.
 
 ## Feito e verificado
+
+- A suíte `python3 -m pytest -q tests kit` passou com 157 testes e 36 subtestes. O teste novo falhou antes da correção e passou depois, preservando o conteúdo inteiro do arquivo na reinstalação em uma pasta pessoal temporária. As varreduras por `sh` e `bash` passaram na cópia local.
+- Integração das seis partes concluída em `a8526d4`. Ordem E, B, C, F, D e A, a partir de `c1389178ae6057a8b61fe2e69697cde0e2057b1f`.
 
 - E, 1 commit, merge limpo `725552d`. Suíte `python3 -m pytest -q tests kit`: 130 passaram e 3 subtestes passaram em 98 s. Sintaxe Bash e checagem do diff passaram. `bash verificar-dados.sh` saiu com código 1 e seis ocorrências de nome padrão no perfil e no histórico. A etapa F traz a exceção.
 - B, 1 commit, merge limpo `720098c`. Suíte: 1 falha em `TestTextos.test_campos_conhecidos`, 135 passaram e 5 subtestes passaram. O teste geral rejeita campos novos de rotinas; os 6 testes dos geradores passaram. Sintaxe Bash e diff passaram. Varredura refeita após corrigir o registro da integração: código 1 com oito ocorrências do nome padrão.

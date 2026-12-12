@@ -20,6 +20,7 @@ RAIZ = Path(__file__).resolve().parent.parent
 CAMPOS = {
     "NOME", "PROJETOS", "HOME", "FRENTES", "FUSO", "IDIOMA", "VAULT", "CHEFE",
     "NOME_DO_CHEFE", "SILENCIO", "LISTA_CURTA_DA_EQUIPE",
+    "HORA_BRIEFING", "HORA_BOA_NOITE", "CRON_BRIEFING", "CRON_BOA_NOITE",
 }
 
 
@@ -50,6 +51,15 @@ class TestTextos(unittest.TestCase):
 
 
 class TestInstalador(unittest.TestCase):
+    def rodar_instalador(self, home, sistema):
+        env = {k: v for k, v in os.environ.items() if not k.startswith(("XDG_", "CLAUDE"))}
+        env.update(HOME=str(home), USERPROFILE=str(home), GIT_CONFIG_GLOBAL=os.devnull)
+        r = subprocess.run([sys.executable, str(RAIZ / "kit/instalar.py"), "--sistema", sistema, "--perfil",
+                            str(home / "perfil.toml"), "--sem-mcp-sync"], env=env, capture_output=True, text=True,
+                           timeout=120)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        return r.stdout
+
     def instalar(self, sistema, vault=True):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
@@ -58,12 +68,7 @@ class TestInstalador(unittest.TestCase):
         if not vault:
             perfil = perfil.replace('vault = "~/Workspace/projects/notas"', 'vault = ""')
         (home / "perfil.toml").write_text(perfil, encoding="utf-8")
-        env = {k: v for k, v in os.environ.items() if not k.startswith(("XDG_", "CLAUDE"))}
-        env.update(HOME=str(home), USERPROFILE=str(home), GIT_CONFIG_GLOBAL=os.devnull)
-        r = subprocess.run([sys.executable, str(RAIZ / "kit/instalar.py"), "--sistema", sistema, "--perfil",
-                            str(home / "perfil.toml"), "--sem-mcp-sync"], env=env, capture_output=True, text=True,
-                           timeout=120)
-        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        saida = self.rodar_instalador(home, sistema)
         manifesto = json.loads((home / ".config/kit-mausbot/instalado.json").read_text())
         self.assertTrue(manifesto["agendamento"])
         self.assertTrue(all(Path(a).is_file() and "mausbot" not in Path(a).name for a in manifesto["agendamento"]))
@@ -74,7 +79,7 @@ class TestInstalador(unittest.TestCase):
         self.assertEqual((home / ".agents/AGENTS.md").read_bytes(), (home / ".gemini/GEMINI.md").read_bytes())
         self.assertEqual((home / ".agents/skills/prompt-por-modelo/SKILL.md").read_bytes(),
                          (home / ".gemini/skills/prompt-por-modelo/SKILL.md").read_bytes())
-        return home, r.stdout
+        return home, saida
 
     def sem_campos(self, home):
         for f in home.rglob("*"):
@@ -104,12 +109,19 @@ class TestInstalador(unittest.TestCase):
 
     def test_rodar_duas_vezes_nao_cria_copias(self):
         home, _ = self.instalar("linux")
-        env = {k: v for k, v in os.environ.items() if not k.startswith(("XDG_", "CLAUDE"))}
-        env.update(HOME=str(home), GIT_CONFIG_GLOBAL=os.devnull)
-        r = subprocess.run([sys.executable, str(RAIZ / "kit/instalar.py"), "--sistema", "linux", "--perfil",
-                            str(home / "perfil.toml"), "--sem-mcp-sync"], env=env, capture_output=True, text=True)
-        self.assertEqual(r.returncode, 0, r.stderr)
+        self.rodar_instalador(home, "linux")
         self.assertEqual(list(home.rglob("*.antes-kit-*")), [], "segunda rodada igual não guarda cópia")
+
+    def test_reinstalacao_preserva_respostas_de_conhecer(self):
+        home, _ = self.instalar("linux")
+        conhecer = home / ".config/kit-mausbot/conhecer.md"
+        preenchido = conhecer.read_bytes() + "\nResposta fictícia: começo o dia às 8h.\n".encode("utf-8")
+        conhecer.write_bytes(preenchido)
+
+        self.rodar_instalador(home, "linux")
+
+        self.assertEqual(conhecer.read_bytes(), preenchido)
+        self.assertEqual(list(conhecer.parent.glob("conhecer.md.antes-kit-*")), [])
 
     def test_hooks_de_outros_ficam(self):
         tmp = tempfile.TemporaryDirectory()
