@@ -6,18 +6,45 @@ Manual de quem abre sessões de código no Warp de {{NOME}} (o bot Dev; {{CHEFE}
 O trabalho de código roda no Warp, na pasta do projeto. Ali carregam os MCPs do projeto, os plugins, os hooks e o CLAUDE.md/AGENTS.md. Dentro do MausBot, os bots rodam sem nada disso. O MausBot fica com a conversa, a coordenação e a conferência.
 
 ## Janelas e abas
-- Linux: duas janelas do Warp, a de {{NOME}} (manual) e UMA do MausBot. Tarefa nova vira grupo de abas novo nessa janela.
-- Mac e Windows: uma janela por tarefa, já com o grupo, a cor e as abas (sem digitar nada). Etapa nova entra na janela da tarefa; se ela foi fechada, a etapa abre numa janela nova com o mesmo grupo.
-- Tarefa em etapas (pesquisa, análise, plano…): um grupo com uma aba por etapa.
-- Cor da aba pelo programa: verde no Codex, azul no agy, amarelo no Claude Code. Etapa em outro programa ganha a cor dele. `--cor` fixa uma cor para todas as abas da tarefa.
 
-## Lançador `warp-sessao` (`~/.local/bin/warp-sessao`, no Windows `warp-sessao.cmd`)
-- `warp-sessao abrir --grupo "Tema" --pasta <projeto> [--etapas a,b,c] [--briefing <etapa1.md>] --modelo <apelido ou id> [--esforco low|medium|high|xhigh|max] [--advisor opus|fable|sonnet] [--cli claude|codex|agy] [--modo plan|auto|accept-edits] [--sem-confirmacao | --com-confirmacao] [--cor green|blue|yellow|red|…]`. Imprime a pasta da tarefa em ~/Workspace/runs/<data>-<slug>/ (subpastas <n>-<etapa>/).
-- `warp-sessao etapa <pasta-da-tarefa> <nome> [--briefing] [--modelo] [--esforco] [--cli] [--advisor A|off]`: aba nova no fim do grupo. O que não vier herda da tarefa.
-- `warp-sessao liberar <pasta-da-tarefa> <n ou nome> --briefing <arq.md>`: escreve o BRIEFING.md e a aba que esperava começa.
-- `warp-sessao teste`: tarefas de mentira, não gasta sessão (feche as abas depois).
-- Apelidos: fable, opus, sonnet, haiku (claude); sol, astra (codex); neon, hydrogen, carbon, orquestrador (agy). Também aceita o id completo (ex.: `gpt-6.1-terra`, `gpt-6-luna`). O Argon saiu do agy em 30/11/2026. Sem --modelo e sem --cli = claude-opus-5-5. --modo só no agy. O advisor só vale no Claude Code; use sempre o flag, nunca o `/advisor` dentro da sessão (ele grava como padrão global).
-- O lançador acrescenta sozinho o contrato de entrega (RESULTADO.md e PRONTO). Não repita isso no briefing.
+- Uma janela por tarefa, com grupo, cor e uma aba por etapa. Se a janela ainda estiver no título de uma das abas da tarefa, a etapa seguinte abre nela. Se a janela não aparecer pelo título, a etapa abre em uma janela nova com o mesmo grupo.
+- A abertura usa as configurações do Warp. O lançador não envia teclas a uma janela.
+- Codex usa verde, agy usa azul e Claude Code usa amarelo. `--cor` fixa a cor das abas da tarefa.
+
+## Lançador `warp-sessao`
+
+O comando fica em `~/.local/bin/warp-sessao` no Linux e no Mac. No Windows, use `warp-sessao.cmd`.
+
+- `warp-sessao abrir --grupo "Tema" --pasta DIRETÓRIO [--etapas a,b,c] [--briefing ARQUIVO] [--so-leitura]` abre a tarefa e imprime a pasta em `~/Workspace/runs/<data>-<slug>/`.
+- `warp-sessao etapa PASTA-DA-TAREFA NOME [--briefing ARQUIVO] [--so-leitura]` abre uma etapa nova. Modelo, esforço e programa são herdados quando não especificados. `--advisor off` desliga o advisor herdado.
+- `warp-sessao liberar PASTA-DA-TAREFA NÚMERO-OU-NOME --briefing ARQUIVO [--so-leitura]` escreve o briefing que a aba estava esperando.
+- `warp-sessao tempo --briefing ARQUIVO [--modelo MODELO] [--cli PROGRAMA]` estima a duração pelo histórico local.
+- `warp-sessao reabrir PASTA-DA-TAREFA NÚMERO-OU-NOME [--simular]` recupera a aba de uma etapa já registrada.
+- `warp-sessao teste` abre abas de demonstração que só exibem texto. Feche as abas manualmente depois.
+
+Em `abrir` e `etapa` você pode informar `--modelo`, `--esforco low|medium|high|xhigh|max`, `--cli claude|codex|agy` e `--advisor opus|fable|sonnet` ou o identificador completo do modelo. O advisor vale só no Claude Code. Use a opção na abertura, pois `/advisor` na sessão muda o padrão global. Em `abrir` também há `--cor`, `--sem-confirmacao`, `--com-confirmacao` e, só para o agy, `--modo plan|auto|accept-edits`.
+
+Apelidos disponíveis: fable, opus, sonnet, haiku (Claude Code), sol, astra (Codex) e neon, hydrogen, carbon, orquestrador (agy). O lançador aceita também o identificador completo. O padrão é Claude Code com Opus.
+
+## Briefing e só leitura
+
+Inclua `## O que já existe` no briefing. Registre onde procurou e o que encontrou. Por exemplo, “Procurei no repositório do projeto e não achei teste para esse fluxo”. Se a seção faltar ou estiver vazia, `abrir`, `etapa` e `liberar` recusam o briefing com código **5**. Quando você abre uma aba sem briefing, ela espera `liberar`.
+
+Para uma auditoria ou outra tarefa que só lê e relata, use `--so-leitura`. O lançador dispensa a seção e instrui o agente a escrever apenas a entrega na pasta da etapa. O modo sem confirmação fica desativado nas abas novas. A opção carrega a instrução de trabalho no briefing e mantém as permissões normais do programa. Se usada em `abrir`, vale para todas as etapas. Em `etapa` ou `liberar`, vale para aquela etapa.
+
+## Tempo e retomada
+
+`tempo` compara briefings pelo tamanho e calcula a mediana das até dez sessões completas mais parecidas. Quando há pelo menos cinco do mesmo modelo, prioriza esse modelo. Com menos de três exemplos, avisa que falta histórico. A estimativa também aparece ao registrar um briefing. A duração medida vai do briefing ao `PRONTO` com `ok`.
+
+`reabrir` usa o mesmo briefing, pasta e modelo, e orienta a ler o arquivo de estado e o resultado parcial quando o programa anterior já começou. `--simular` mostra a aba, pasta e comando previstos. O lançador protege cada etapa contra duas execuções ao mesmo tempo.
+
+| Saída | O que fazer |
+|---|---|
+| **4** | A sessão ainda está aberta. Volte para a aba em andamento. |
+| **6** | Falta liberar o briefing ou a sessão aberta está parada. Libere o briefing ou continue pela aba que já está aberta. |
+| **7** | O lançador não conseguiu confirmar que a sessão anterior saiu. Confira a aba no Warp. Etapas antigas sem registro de execução também retornam esse código. |
+
+No Claude Code em Linux e Mac, o lançador consegue distinguir uma sessão aberta e ociosa quando o programa registra esse estado. Nos outros casos, uma sessão ainda aberta retorna **4**. O lançador nunca encerra um processo ao reabrir uma etapa.
 
 ## Escolha do modelo (obrigatória)
 - Toda sessão nova passa antes pela janela de escolha (programa, modelo, esforço e, no Claude Code, advisor), mesmo quando a ideia de abrir a sessão foi sua. Só pula quando {{NOME}} já disse o modelo no pedido.
@@ -37,7 +64,7 @@ Sem PRONTO até o prazo: avise {{NOME}} (Warp fechado ou computador suspenso).
 Cada etapa tem a pasta `<n>-<etapa>/` dentro da pasta da tarefa:
 - `BRIEFING.md`: o que a sessão lê. Sai da skill `prompt-por-modelo`, com objetivo, motivo, material com caminhos, o que pode sem perguntar, o que pede ok e o critério de pronto.
 - Arquivo de estado: a cada unidade concluída, a sessão atualiza `docs/estado/<branch>.md` no repositório (regra do `AGENTS.md` global) ou o `ESTADO.md` da etapa quando trabalha fora de um repositório. Se a sessão parar no meio, outra continua só com ele.
-- `RESULTADO.md`: o que foi feito, onde está (caminhos, branch, commits), o que ficou de fora ou falhou (com a saída real dos testes) e as decisões de {{NOME}}. É o único arquivo que o MausBot lê.
+- `RESULTADO.md`: o que foi feito, onde está (caminhos, branch, commits), o que ficou de fora ou falhou (com a saída real dos testes) e as decisões de {{NOME}}. O lançador acrescenta o contrato ao briefing. No fim, use `## Como conferi do jeito que {{NOME}} usa` para dizer, em até cinco linhas, de onde você conferiu, o que viu e o que faltou. Escreva o caminho ou endereço na última linha, começando por `Onde {{NOME}} vê isso agora:`.
 - `PRONTO`: criado por último, com `ok` ou `bloqueado`.
 
 ## Como poupar contexto
@@ -45,6 +72,7 @@ Cada etapa tem a pasta `<n>-<etapa>/` dentro da pasta da tarefa:
 - Num chat grande do MausBot, ao mudar de assunto ou passar de uns 150 mil tokens, {{CHEFE}} sugere um chat novo com resumo e espera o aceite.
 - Claude Code (opcional): `"autoCompactWindow": 200000` em `~/.claude/settings.json` antecipa a compactação para perto de 167 mil tokens.
 - Codex (opcional): `service_tier = "default"` em `~/.codex/config.toml` poupa cota; `approvals_reviewer = "auto_review"` deixa o revisor automático responder aos pedidos de permissão.
+- Sessões Claude Code em Opus ou Fable configuram Sonnet como modelo padrão dos ajudantes. Quando houver ajudante, ele devolve até 40 linhas com as fontes. Modelo atribuído explicitamente ao ajudante segue a regra do Claude Code.
 - Na sessão manual, quem decide o `/clear` é {{NOME}}.
 
 ## Pasta certa por assunto
@@ -53,30 +81,16 @@ Cada etapa tem a pasta `<n>-<etapa>/` dentro da pasta da tarefa:
 
 ## Cuidados
 - Tarefa do Claude Code aberta num worktree próprio (não o checkout principal, branch que não é main/master) roda sem pedir permissão, com a trava `bin/trava-sem-confirmacao.py` (gancho que bloqueia push, PR/merge no GitHub, deploy, publicar pacote, apagar container ou volume, Supabase em produção e parar serviço). `--com-confirmacao` força pedir permissão. Repo principal, Codex e agy continuam pedindo, a menos que venha `--sem-confirmacao`. Por isso: trabalho de código numa tarefa nova = crie o worktree antes de abrir a sessão. Regras suas a mais: `~/.config/kit-mausbot/trava-extra.txt`.
-- Pasta nova trava o Claude Code na pergunta "confia nesta pasta?". Abra o Claude Code uma vez em `{{PROJETOS}}` e confie: as subpastas herdam.
-- Para matar uma aba, use o PID (`kill PID`, no Windows `Stop-Process -Id PID`): procurar pelo texto do comando mata o próprio shell.
+- Abra tarefas em pastas de projeto que você conhece. O lançador registra a pasta escolhida no Claude Code. No Codex, grava a confiança na raiz do projeto quando a pasta acima já é confiável e o projeto ainda não tem uma decisão própria. Se não houver confiança cadastrada, confirme pelo próprio Codex na primeira abertura.
 - Teste de Claude feito de dentro do MausBot herda variáveis que escondem ferramentas: no Linux e no Mac use `env -i`.
 
-## Como funciona em cada sistema (para depurar)
-Fontes: docs.warp.dev, páginas "Warp URI Scheme", "Tab Configs", "Launch Configurations (Legacy)", "File and folder locations" e "Keyboard Shortcuts" (lidas em 26/11/2026).
+## Como funciona em cada sistema
 
 | | Linux | Mac | Windows |
 |---|---|---|---|
-| Pasta das configs | `~/.local/share/warp-terminal/` | `~/.warp/` | `%APPDATA%\warp\Warp\data\` |
-| Abrir URI | `xdg-open` | `open` | `Start-Process` (os.startfile) |
-| Tarefa nova | aba por Tab Config + grupo pela paleta (ydotool) na janela do MausBot | janela nova por Launch Configuration com `tab_groups` | igual ao Mac |
-| Achar a janela | wmctrl/xdotool (Warp em XWayland) | AppleScript + System Events (pede Acessibilidade) | user32 (EnumWindows/SetForegroundWindow) pelo PowerShell |
-| Comando da aba | bash | zsh/bash, briefing inteiro por `$(cat)` | PowerShell, prompt curto apontando para o BRIEFING.md |
-| Testado | sim, no sistema de origem | não | não |
+| Configurações do Warp | `~/.local/share/warp-terminal/` | `~/.warp/` | `%APPDATA%\warp\Warp\data\` |
+| Abrir a configuração | `xdg-open` | `open` | `os.startfile` |
+| Focar a janela pelo título | `wmctrl` e `xdotool`, quando a janela é visível pelo XWayland | AppleScript e System Events | PowerShell e user32 |
+| Comando do agente | Bash com o briefing inteiro | Bash com o briefing inteiro | PowerShell com instrução para ler o arquivo do briefing |
 
-- O Warp não roda comando pela URI nem controla aba já aberta: o comando vai na Tab Config ou na Launch Configuration, e a Tab Config abre na janela ativa (`?new_window=true` abriria em outra).
-- Linux: as teclas só saem se a janela ativa for a do MausBot; o id dela fica em `~/.local/state/mausbot-warp/janela`. O ydotool não digita acento nem emoji, então nomes de grupo criados pela paleta ficam sem acento. Precisa de `wmctrl`, `xdotool` e `ydotool` (com o serviço `ydotoold` rodando).
-- Mac: na primeira vez, o macOS pergunta se o app que roda o MausBot pode controlar o computador (Ajustes > Privacidade e Segurança > Acessibilidade). Sem isso, a tarefa abre, mas a etapa nova cai numa janela nova.
-
-## O que o kit ainda não traz (existe no sistema de origem)
-O lançador do kit tem `abrir`, `etapa`, `liberar` e `teste`. O sistema de onde o kit saiu tem mais peças, que ficaram fora desta versão por dependerem de contas e serviços de cada pessoa. Se quiser, dá para montar depois:
-- `warp-sessao mensagem <tarefa> <etapa> --texto "…"`: manda um ajuste para a aba que já está rodando, sem abrir etapa nova (cola pela área de transferência para não perder acentos).
-- `warp-sessao reabrir <tarefa> <etapa>`: recria uma aba registrada que não abriu (por exemplo, porque a janela perdeu o foco).
-- Contas extras e rodízio (`--conta auto`): várias contas do mesmo programa (`conta-2`, `conta-3`…), cada uma com login próprio. O Codex pega a conta mais livre (o maior uso entre a janela de 5 horas e a semanal); o Claude Code usa a conta da vez. Conta sem login ou no limite é pulada; sem conta livre, o lançador para e diz a primeira hora de volta. Todas usam a cota do próprio plano.
-- Vigia de cota: um serviço do computador, sem IA, que confere as sessões a cada poucos minutos. Perto de 85% da cota, pede à sessão para fechar a unidade, salvar o estado e parar. No limite, grava um `PASSAGEM.md` (briefing, estado, git e commits) e avisa {{CHEFE}}, que abre a continuação em outra conta. Até duas passagens por etapa.
-- Paralelo: `warp-sessao paralelo` divide uma tarefa grande em partes independentes, cada uma com aba, conta, branch e worktree próprios a partir do mesmo commit; `warp-sessao juntar` espera todos os PRONTO e faz o merge num worktree de integração, conferindo os testes. Só compensa em partes grandes que não mexem nos mesmos arquivos.
+Se o foco não puder ser confirmado, a etapa abre numa janela nova. No Mac, permita Acessibilidade ao aplicativo que lança a sessão para juntar etapas na mesma janela. Os testes unitários cobrem a geração das configurações para Mac e Windows. Abrir de verdade em cada sistema exige o Warp instalado.
