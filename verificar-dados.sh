@@ -1,4 +1,4 @@
-#!/usr/bin/env bash
+#!/bin/sh
 # verificar-dados.sh: procura dados pessoais no repositório do kit, nos arquivos e em todo o histórico do git.
 #
 #   ./verificar-dados.sh                    varre o repositório desta pasta
@@ -9,6 +9,7 @@
 # O que procura (sem diferenciar maiúsculas):
 #   - os nomes, o login e as marcas e clientes do dono original do kit (guardados codificados aqui,
 #     para o script não achar a si mesmo), mais os termos que você passar;
+#   - o nome padrão do orquestrador só é permitido nos caminhos previstos pelo kit;
 #   - e-mails (o único aceito é o do autor genérico @example.invalid);
 #   - tokens e chaves (padrões de sk-, ghp_, github_pat_, xox*, AKIA, AIza, JWT, chave privada, Bearer...);
 #   - preços (o símbolo do real e valores com centavos depois da vírgula, como mil e duzentos e cinquenta);
@@ -16,9 +17,9 @@
 # Onde: todos os arquivos que iriam no repositório (git ls-files, incluindo os não rastreados que não
 # são ignorados) e o histórico inteiro: conteúdo de cada commit, mensagens, autor e committer.
 # Sai com 0 se não achou nada e com 1 se achou (mostrando arquivo/commit, linha e categoria).
-set -euo pipefail
+set -eu
 
-REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+REPO="$(cd "$(dirname "$0")" && pwd)"
 TERMOS_ARQ=""
 while [ $# -gt 0 ]; do
   case "$1" in
@@ -40,9 +41,19 @@ d = lambda s: base64.b64decode(s).decode("utf-8")
 
 # Termos do dono original (codificados de propósito: o texto literal não aparece no repositório).
 TERMOS = [d(x) for x in (
-    "ZmVsaXBl bm9ndWVpcmE= bm9ndGVjaA== emVyb29uZQ== emVyb29uZWdn emVybyBvbmU= Y2FtaWxh dGhpYWdv cmdib2Rl "
+    "ZmVsaXBl bm9ndWVpcmE= bm9ndGVjaA== emVyb29uZQ== emVyb29uZWdn emVybyBvbmU= Y2FtaWxh dGhpYWdv "
     "Ynl0eg== YXR0ZW50aW9ub3M= b3BlbnJlcGx5 b3Blbi1yZXBseQ== ZGl3ZW5uZQ== Zm9ydGFsZXph emVueQ== Zm4gaHVudGVy "
-    "ejEgdHJpbGhhcw== ejEgbGF1bmNo ejEgcWE=").split()]
+    "ejEgdHJpbGhhcw== ejEgbGF1bmNo ejEgcWE= "
+    "VERBSA== VGlpbW8= "
+    "VmVudmFuc2U= Z2FtZXI= "
+    "L2hvbWUvZmVsaXBlLW5vZ3VlaXJh Lm9wZW5tYXVzYm90L3dvcmtzcGFjZXMvYzdjOWZhNmMtYjA3MC00NTdhLTk5YjgtYmUwMTU4YTViNGVj "
+    "Lm9wZW5tYXVzYm90L3Rhc2std29ya3NwYWNlcy9jN2M5ZmE2Yy1iMDcwLTQ1N2EtOTliOC1iZTAxNThhNWI0ZWM= LmNvbmZpZy9vcGVubWF1c2JvdC1zZXJ2aWNvLw== "
+    "V29ya3NwYWNlL3J1bnMvMjAyNi0xMi0xMS0xNzE1MDcta2l0LW1hdXNib3QtdjM= LmxvY2FsL2Jpbi9yZ2JvZGUtYnJpZWZpbmctdHY= "
+    "V29ya3NwYWNlL3Byb2plY3RzL2hvbWUtYXNzaXRhbnQvcmdib2RlLw==").split()]
+NOME_PADRAO = d("cmdib2Rl")
+PASTAS_DO_NOME_PADRAO = ("kit/orquestrador/", "kit/skills/modo-zoeira/", "docs/")
+ARQUIVOS_DO_NOME_PADRAO = {"kit/assets/" + NOME_PADRAO + "-avatar.png",
+                          "perfil.exemplo.toml", "equipe.yaml", "LEIA-ME.md"}
 extras = [t.strip() for t in os.environ.get("VERIFICAR_TERMOS", "").split(",") if t.strip()]
 if termos_arq:
     extras += [ln.strip() for ln in Path(termos_arq).read_text(encoding="utf-8").splitlines()
@@ -60,12 +71,17 @@ TOKENS = [re.compile(d(x)) for x in (
 PRECO = [re.compile(re.escape(d("Ulwk").replace("\\", ""))), re.compile(d("KD88IVtcdyQuLF0pXGR7MSwzfSg/OlwuXGR7M30pKixcZHsyfSg/IVtcdyxdKQ=="))]
 CASA = d("L2hvbWUv")
 PADROES = [("dono", re.compile("|".join(re.escape(t) for t in TERMOS), re.I))]
+PADRAO_NOME = re.compile(re.escape(NOME_PADRAO), re.I)
 if extras:
     PADROES.append(("termo seu", re.compile("|".join(re.escape(t) for t in extras), re.I)))
 PADROES += [("token", p) for p in TOKENS] + [("preço", p) for p in PRECO] + [("pasta pessoal", re.compile(re.escape(CASA)))]
 
 
-def achados_na_linha(linha: str):
+def achados_na_linha(linha: str, caminho=""):
+    if caminho not in ARQUIVOS_DO_NOME_PADRAO and not caminho.startswith(PASTAS_DO_NOME_PADRAO):
+        m = PADRAO_NOME.search(linha)
+        if m:
+            yield "dono", m.group(0)
     for cat, p in PADROES:
         m = p.search(linha)
         if m:
@@ -75,9 +91,20 @@ def achados_na_linha(linha: str):
             yield "e-mail", m.group(0)
 
 
-def git(*a) -> str:
-    return subprocess.run(["git", "-C", str(repo), *a], capture_output=True, text=True, check=True,
-                          encoding="utf-8", errors="replace").stdout
+def git_bytes(*args):
+    return subprocess.run(["git", "-C", str(repo), *args], capture_output=True, check=True).stdout
+
+
+def git(*args):
+    return git_bytes(*args).decode("utf-8", "replace")
+
+
+def conferir_conteudo(dado, caminho, origem):
+    if b"\0" in dado[:8000]:
+        return  # binário
+    for n, linha in enumerate(dado.decode("utf-8", "replace").splitlines(), 1):
+        for cat, txt in achados_na_linha(linha, caminho):
+            achou.append(f"{origem}:{n}: [{cat}] {txt}")
 
 
 achou = []
@@ -89,17 +116,18 @@ for rel in arquivos:
     f = repo / rel
     if not f.is_file() or f.resolve() in ignorar:
         continue
-    dado = f.read_bytes()
-    if b"\0" in dado[:8000]:
-        continue  # binário
-    for n, linha in enumerate(dado.decode("utf-8", "replace").splitlines(), 1):
-        for cat, txt in achados_na_linha(linha):
-            achou.append(f"arquivo {rel}:{n}: [{cat}] {txt}")
-    for cat, txt in achados_na_linha(rel):
+    conferir_conteudo(f.read_bytes(), rel, f"arquivo {rel}")
+    for cat, txt in achados_na_linha(rel, rel):
         achou.append(f"nome de arquivo {rel}: [{cat}] {txt}")
 
 # 2. autor, committer e mensagens de todos os commits
-for bloco in git("log", "--all", "--format=%H%x00%an%x00%ae%x00%cn%x00%ce%x00%B%x01").split("\x01"):
+revisoes = ["--all"]
+if subprocess.run(["git", "-C", str(repo), "rev-parse", "--verify", "HEAD"],
+                  capture_output=True).returncode == 0:
+    revisoes.append("HEAD")
+commits = git("rev-list", *revisoes).split()
+metadados_commits = git("log", *revisoes, "--format=%H%x00%an%x00%ae%x00%cn%x00%ce%x00%B%x01") if commits else ""
+for bloco in metadados_commits.split("\x01"):
     if not bloco.strip():
         continue
     h, an, ae, cn, ce, msg = (bloco.strip("\n").split("\0") + [""] * 6)[:6]
@@ -113,25 +141,30 @@ for bloco in git("log", "--all", "--format=%H%x00%an%x00%ae%x00%cn%x00%ce%x00%B%
         for cat, txt in achados_na_linha(linha):
             achou.append(f"commit {h} mensagem linha {n}: [{cat}] {txt}")
 
-# 3. conteúdo de cada commit (todas as linhas acrescentadas ou tiradas, em todas as branches)
-atual, arq = "", ""
-for linha in git("log", "--all", "-p", "--no-color", "--format=commit %H", "--no-ext-diff", "-U0").splitlines():
-    if linha.startswith("commit "):
-        atual = linha[7:17]
-        continue
-    if linha.startswith("+++ ") or linha.startswith("--- "):
-        arq = linha[6:] if linha[4:6] in ("a/", "b/") else arq
-        continue
-    if linha[:1] in "+-" and not linha.startswith(("+++", "---")):
-        if Path(arq).name and (repo / arq).resolve() in ignorar:
+# 3. Caminhos e conteúdo em todo o histórico, inclusive renomes e arquivos binários.
+versoes = set()
+caminhos = set()
+for commit in commits:
+    for entrada in git("ls-tree", "-rz", commit).split("\0"):
+        if not entrada:
             continue
-        for cat, txt in achados_na_linha(linha[1:]):
-            achou.append(f"histórico {atual} {arq}: [{cat}] {txt}")
+        metadados, caminho = entrada.split("\t", 1)
+        _, tipo, objeto = metadados.split()
+        if (repo / caminho).resolve() in ignorar:
+            continue
+        origem = f"histórico {commit[:10]} {caminho}"
+        if caminho not in caminhos:
+            caminhos.add(caminho)
+            for cat, txt in achados_na_linha(caminho, caminho):
+                achou.append(f"{origem} (nome de arquivo): [{cat}] {txt}")
+        if tipo == "blob" and (objeto, caminho) not in versoes:
+            versoes.add((objeto, caminho))
+            conferir_conteudo(git_bytes("cat-file", "blob", objeto), caminho, origem)
 
 vistos = list(dict.fromkeys(achou))
 print(f"Repositório: {repo.name}")
-print(f"Arquivos varridos: {len(arquivos)}; commits: {len([b for b in git('rev-list', '--all').split() if b])}; "
-      f"termos do dono: {len(TERMOS)}; termos seus: {len(extras)}")
+print(f"Arquivos varridos: {len(arquivos)}; commits: {len(commits)}; "
+      f"termos do dono: {len(TERMOS) + 1}; termos seus: {len(extras)}")
 if vistos:
     print(f"\nAchei {len(vistos)} ocorrência(s):")
     print("\n".join("  " + x for x in vistos))
