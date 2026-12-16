@@ -1,9 +1,15 @@
 # Estado de feat/kit-wsl2 em 16/12/2026
 
 ## Fazendo agora
+Etapa 3 bloqueada antes da primeira rodada. O catálogo inclui gpt-6-luna medium. O Codex 0.177.4 ofereceu ferramentas extras mesmo sem ambiente local, com pasta vazia e uma única ferramenta declarada pelo laboratório. Sem chamada real ao modelo, sem canal no Windows, sem mudanças no kit distribuído. Máquina desligada.
+
+## Próximo passo exato da etapa 3
+Usar um cliente Codex que aceite limitar as ferramentas embutidas sem repassar credenciais. Repetir a simulação com timeout 15 python3 lab/iniciante/isolamento.py em ambiente que permita bwrap. O destino em 127.0.0.1 encerra de propósito com 400. Conferir a entrada antes de conectar um canal real do PowerShell da conta Lab. Hoje o teste sai 1. Restam quatro rodadas. Só depois preparar o canal, restaurar o ponto limpo, acertar a hora e colocar o pacote em Downloads. Não aceitar outra IA como substituta.
+
+## Histórico da etapa 2
 Etapa 2 encerrada. VM desligada com código 0 e mídia KITLAB recriada a partir de media. Ponto limpo preservado. Windows 11 restaurado do ponto limpo e instalação testada sem os scripts de lab. Primeira instalação na pasta kit da conta Lab até a tela Connect an AI to start. O instalador retomou por RunOnce. Após desligar e ligar, Ubuntu-MausBot já aparecia Running 2. O script detectou divergência de oito horas, corrigi a hora na VM para UTC. Configuração temporária mesclada, com cópia exata e segunda rodada sem mudanças. Segunda instalação na pasta atual da conta Lab, mesmo Ubuntu, changed=0 failed=0.
 
-## Próximo passo exato
+## Retomada da etapa 2
 Nenhum trabalho em execução. Para rever, ligar a VM pelo guia abaixo, aguardar o login e abrir Abrir MausBot na área de trabalho. A pasta final da conta Lab contém a última entrada e o verificador. No PowerShell, naquela pasta, usar powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\conferir.ps1 -Maquina antes de abrir o Ubuntu. A cópia usada no teste do perfil está em ~/kit-final na conta maus de Ubuntu-MausBot. Logs na pasta pessoal do Windows em provas.txt, pessoal.txt e final.txt.
 
 ## Decisões em aberto
