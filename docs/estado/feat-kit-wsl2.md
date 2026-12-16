@@ -1,20 +1,19 @@
 # Estado de feat/kit-wsl2 em 16/12/2026
 
 ## Fazendo agora
-O teste conjunto parou por espaço. Ambos os contêineres encerrados com 137, disco descartado e nova camada limpa, sem alteração de limpo. Kit-wsl2-7 religado para testar só o cliente, /tmp/ponte7/lab.iso contém o instalador de teste do Windows, mídia anterior em kit.iso. Próximo passo abrir powershell -ep bypass -file d:\go.ps1 e conferir a conexão local. Em Ubuntu, conta comum e lançador ok=4 changed=3 failed=0. Sem resposta ao preparar perfil. No Linux isolado 171 arquivos, 10 bots, 4 mensagens e 9 rotinas propostas. Não considerar aplicadas.
+Etapa 7 bloqueada por espaço e conexão local não comprovada. Sem mudança no instalador. Sem login ou acesso externo. Guia docs/Windows-controle.md. Provas em ~/Workspace/runs/2026-12-16-095507-kit-mausbot-wsl2/7-comandar-windows. No Windows o aplicativo nativo 0.1.208 abriu a tela de conexão, Set up later fechou a janela. Em outro disco o Ubuntu com o app Linux aberto não iniciou serve na mesma base. Pilha na aquisição da pasta de dados. ai-memory 3.7.5 respondeu sem agentes. Geração de equipe e mensagens verificada apenas em Linux isolado.
 
-Guia docs/Windows-controle.md preparado com fontes oficiais, roteiro de conferência e QR condicionado à conta. Terceira instalação reiniciou, hora ajustada. Conferir aviso de elevação da retomada e pacote Windows na pasta de Lab, depois testar o cliente.
+## Próximo passo exato
+Aguardar espaço para o ensaio conjunto. Ambos os contêineres parados, código 137. Discos de ensaio descartados, limpo preservado. storage/data.qcow2 agora é uma camada vazia sobre limpo/data.qcow2. Usar SOMENTE kit-wsl2-7, montando a base somente leitura. O contêiner anterior não enxerga a base. Antes de ligar, verificar espaço e mídia temporária /tmp/ponte7/lab.iso, que precisa existir. Para retornar à mídia anterior do laboratório, com ambos parados, copiar ~/VMs/kit-mausbot/lab.iso para /tmp/ponte7/lab.iso. O canal desta rodada usa /tmp/ponte7/canal.py com o nome kit-wsl2-7. O procedimento de partida da etapa 1 se aplica apenas ao disco independente.
 
-Atenção. Disco de teste agora depende de limpo/data.qcow2 somente leitura, usar apenas kit-wsl2-7 com a mídia /tmp/ponte7/lab.iso. Nunca iniciar os dois. Segunda tentativa encerrada por espaço. Terceira em andamento com disco diferencial. Mesmo teto 10 GiB, 127.0.0.1:18006. Abrir powershell -ep bypass -file d:\go.ps1 e esperar Enter, reiniciar, aceitar UAC, usar /tmp/ponte7/canal.py. Testes 190 + 36 passaram em 56,66s.
-
-Etapa 7 em curso. No disco usado, WSL nat, download Windows 0.1.208 verificado, serve --local --port 18765 falhou com status 1, ai-memory 3.7.5 instalado e respondeu sem agentes. Revisão barrou --lan. Disco de teste anterior descartado por espaço, restauração de limpo em andamento. Próximo passo abrir D:\go.ps1 pela tela de kit-wsl2, conferir hora e instalar no Lab. Sem login ou relay. Entrega em ~/Workspace/runs/2026-12-16-095507-kit-mausbot-wsl2/7-comandar-windows.
+Sem abrir rede, iniciar servidor em pasta de teste exclusiva. Conferir a aceitação de localhost pelo cliente antes de trocar atalhos ou migrar dados. Revisão recusou --lan pelo risco de acesso fora da VM. Sem confirmação de vínculo, não chamar para login.
 
 ## Etapa 6
 Windows usado encerrado. Ubuntu nativo, migração para Linux e Mac adiados. Kit na cópia local, sem publicação. VM kit-wsl2 desligada, exited 0, 48,6 GB livres, limite de 10 GiB, tela em 127.0.0.1. Ponto limpo preservado. Para liberar espaço foram removidos storage antigo, anterior-iniciante1 e anterior-partida. Disco atual com dados fictícios, mídia de ensaio e CanalLab limitado. A mídia tem o primeiro pacote. Em Documents/KitMausBot na conta Lab estão o instalador, o inventário e a conferência revisados.
 
 Windows 11 com Warp, Git, Python e Node 22 preservados. Projeto e Git conferidos por hash. Cópia exata da configuração WSL, limite de memória de 5 GB preservado. Três execuções sem falha, 11 mudanças na primeira, uma ao atualizar Node 22 para 24.14.0 no Ubuntu com SIM, zero na repetição. Tomada 900 para 0, desfazer para 900 e novamente 0, bateria 600. Reinício até Connect an AI to start sem intervenção. Mesmo processo após duplo clique. Se minimizado, use a barra de tarefas. Warp do Windows sem login abriu a pasta pessoal de maus, comando oficial 0.1.208. Automação das abas desligada nesse modo. Versão superior do MausBot simulada. 190 testes e 36 subtestes passaram. Após revisar o guia, 46 testes principais passaram outra vez. Evidências em ~/Workspace/runs/2026-12-16-095507-kit-mausbot-wsl2/6-windows-usado.
 
-## Próximo passo exato
+## Próximo passo da etapa 6
 Em outra etapa, estudar o controle da tela e dos programas do Windows pelo MausBot do Ubuntu. Depois login, equipe, rotinas e celular fora de casa. Sem iniciar nesta entrega.
 
 ## Anterior

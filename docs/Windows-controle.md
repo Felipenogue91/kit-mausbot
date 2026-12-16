@@ -59,3 +59,9 @@ openmausbot send "Rgbode" --task new --title "Criar minhas rotinas" --message-fi
 ```
 
 Guardar o identificador da conversa. Usar `openmausbot messages "Rgbode" --task "$conversa"` com esse identificador e inspecionar no app cada horário, fuso e estado pausado. Para o TickTick, completar a autorização pessoal conforme a receita e testar a leitura antes de ligar qualquer rotina. Só marcar celular após a resposta pelo celular fora do Wi-Fi.
+
+## Limite observado no laboratório
+
+Versão 0.1.208. Com o aplicativo Linux em execução, a tentativa de servir a mesma base em outra porta falhou ao reservar a pasta. Para um novo diagnóstico na conta de teste, usar uma pasta inédita, sem dados pessoais. Em um terminal interativo do Ubuntu, rodar `openmausbot serve --local --port 18765 --data-dir "$HOME/ensaio-servidor" --label Ubuntu-MausBot`. Manter o código só na tela. Conferir com `openmausbot devices --port 18765 --data-dir "$HOME/ensaio-servidor"`. Encerrar com Ctrl+C ao terminar. Não usar esse diretório vazio como migração.
+
+O cliente Windows abriu **Connect an AI to start** e a janela fechou após **Set up later**. A aceitação do endereço local e o empréstimo ainda não foram confirmados. Se o aplicativo recusar o endereço, parar. O modo de rede não foi autorizado para este teste. Não trocar o atalho nem ativar o acesso pelo telefone nessa situação.
