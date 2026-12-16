@@ -68,9 +68,10 @@ if ($Assistido) {
             passos_conferidos = @()
             erros = @()
             ia_conectada = $false
+            pendencias = @('Confirmar login pela tela do MausBot')
             rotinas = $false
             celular = $false
-            retomar = 'Leia o registro de instalacao do Windows e confira a maquina antes de repetir. Preserve perfil.toml.'
+            retomar = 'Execute conferir.ps1 -Maquina. Se ainda estiver instalando, aguarde sem reiniciar. Preserve perfil.toml.'
         }
         $json = $dados | ConvertTo-Json
         New-Item -Path $estado -ItemType File -Value $json -ErrorAction Stop | Out-Null
@@ -88,6 +89,13 @@ if (!$principal.IsInRole('Administrators')) {
     exit $p.ExitCode
 }
 New-Item -ItemType Directory -Path $base -Force | Out-Null
-Start-Transcript -Path "$base\instalacao.txt" -Append
-try { Instalar } catch { Write-Warning $_; Read-Host "Consulte $base\instalacao.txt. Enter para fechar"; exit 1 }
-finally { Stop-Transcript }
+# A trava some com o processo, inclusive se o Windows reiniciar.
+$trava = [IO.File]::Open("$base\instalador.lock", 'OpenOrCreate', 'ReadWrite', 'None')
+try {
+    Start-Transcript -Path "$base\instalacao.txt" -Append
+    try { Instalar } catch {
+        Write-Warning $_
+        Read-Host "Consulte $base\instalacao.txt. Enter para fechar"
+        exit 1
+    } finally { Stop-Transcript }
+} finally { $trava.Dispose() }

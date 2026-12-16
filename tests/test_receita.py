@@ -119,3 +119,11 @@ def test_andamento_antes_de_abrir_janela():
     assert texto.index("Test-Path -LiteralPath $estado") < texto.index("New-Item -Path $estado")
     assert texto.index("New-Item -Path $estado") < texto.index("Start-Process powershell.exe")
     assert "passos_conferidos = @()" in texto
+
+
+def test_conferencia_aguarda_instalacao_sem_iniciar_ubuntu():
+    entrada = (RAIZ / "instalar.ps1").read_text()
+    teste = (RAIZ / "conferir.ps1").read_text()
+    assert "instalador.lock" in entrada and "instalador.lock" in teste
+    assert entrada.index("$trava =") < entrada.index("try { Instalar }") < entrada.index("$trava.Dispose()")
+    assert teste.index("OpenRead($trava)") < teste.index("exit 2") < teste.index("wsl.exe --list")

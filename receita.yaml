@@ -72,7 +72,8 @@ passos:
         novamente após entrar. Execute você powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\instalar.ps1 -Assistido
         na pasta extraída. A entrada assistida cria o andamento inicial se faltar. O retorno inicial só confirma que a janela foi solicitada.
         Avise que o Ubuntu ficará ativo após o login e os prazos de inatividade valem para todo o WSL.
-        Espere a confirmação do reinício e o retorno do instalador. Verifique o registro indicado no PROMPT.md.
+        Use a ferramenta PowerShell mesmo sem acesso às janelas. A pessoa só confirma na tela.
+        Na conferência, código 2 significa que o instalador está aberto. Aguarde sem pedir outro reinício. Verifique o registro indicado no PROMPT.md.
         Continue no Ubuntu-MausBot como maus. Copie o kit e o perfil para a pasta Linux conforme o prompt.
       mac: Use as instruções oficiais de https://brew.sh/ se necessário. Rode brew install node python git e, se escolhido, brew install --cask warp. Instale PyYAML em ambiente virtual e use esse Python nos geradores.
     depois: >

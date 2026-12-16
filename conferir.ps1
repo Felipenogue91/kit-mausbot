@@ -5,6 +5,18 @@ function Item($nome,$ok,$acao) {
     if ($ok) { Write-Output "ok | $nome" }
     else { Write-Output "falta | $nome | $acao"; $script:falha = 1 }
 }
+# Um arquivo remanescente sem trava não significa que ainda está instalando.
+$trava = "$base\instalador.lock"
+if (Test-Path -LiteralPath $trava) {
+    try {
+        $leitura = [IO.File]::OpenRead($trava)
+        $leitura.Dispose()
+    } catch [IO.IOException] {
+        if (($_.Exception.GetBaseException().HResult -band 65535) -ne 32) { throw }
+        Write-Output 'Aguarde. Instalador em andamento. Nao reinicie por conta propria nem repita a instalacao. Siga a janela do instalador e confira de novo quando ela fechar.'
+        exit 2
+    }
+}
 # No Windows limpo, o atalho do sistema para wsl.exe pode esperar entrada.
 if (!(Test-Path -LiteralPath "$env:ProgramFiles\WSL\wsl.exe")) {
     Write-Output 'falta | WSL | Se o instalador estiver aberto, aguarde. Caso contrario, use instalar.ps1 -Assistido.'

@@ -89,3 +89,5 @@ O chefe pode organizar o trabalho que você pediu e rodar as conferências. Para
 No Windows, a entrada com `-Assistido` cria `receita-estado.json` junto ao kit antes da autorização se ainda não existir. A janela abre separadamente. O primeiro retorno confirma apenas a solicitação de abertura. Ao voltar, a IA consulta o registro do Windows e confere a máquina antes de repetir qualquer etapa.
 
 O diagnóstico oficial pode informar que o app funciona mesmo na tela inicial sem login. A conferência completa exige também `ia_conectada` igual a `true` no andamento da conta comum em `~/.config/kit-mausbot/receita-estado.json`. Essa informação vem da confirmação da pessoa na tela e pode ficar desatualizada se ela sair da conta depois.
+
+Enquanto o instalador elevado mantém aberto o arquivo de controle, a conferência do Windows devolve 2. Aguarde a janela terminar. O arquivo pode continuar no disco depois da instalação. Só o uso exclusivo pelo processo indica que está em andamento.
