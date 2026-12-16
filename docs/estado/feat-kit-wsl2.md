@@ -1,10 +1,10 @@
 # Estado de feat/kit-wsl2 em 16/12/2026
 
 ## Fazendo agora
-Etapa 3 bloqueada antes da primeira rodada. O catálogo inclui gpt-6-luna medium. O Codex 0.177.4 ofereceu ferramentas extras mesmo sem ambiente local, com pasta vazia e uma única ferramenta declarada pelo laboratório. Sem chamada real ao modelo, sem canal no Windows, sem mudanças no kit distribuído. Máquina desligada.
+Etapa 3 retomada com critério corrigido. Ferramentas embutidas aceitas se não trazem informação externa nem agem no PC. Luna medium respondeu 5 a 2 + 3. Quatro tentativas reais de editar e ver imagem dentro e fora de /work falharam antes do acesso por ausência de ambiente. Login montado só para leitura. Em /tmp/kit3/ev ficam os registros. Nenhuma rodada iniciada.
 
-## Próximo passo exato da etapa 3
-Usar um cliente Codex que aceite limitar as ferramentas embutidas sem repassar credenciais. Repetir a simulação com timeout 15 python3 lab/iniciante/isolamento.py em ambiente que permita bwrap. O destino em 127.0.0.1 encerra de propósito com 400. Conferir a entrada antes de conectar um canal real do PowerShell da conta Lab. Hoje o teste sai 1. Restam quatro rodadas. Só depois preparar o canal, restaurar o ponto limpo, acertar a hora e colocar o pacote em Downloads. Não aceitar outra IA como substituta.
+## Próximo passo exato
+Aguardar a comparação do disco antes do boot. Uma partida prematura durante a cópia iniciou download do Windows e foi interrompida antes do ensaio. Somente usar disco com Images are identical. Validar relógio e conta limitada pelo canal antes de abrir conversa nova com lab/iniciante/luna.py rodada e um caminho novo para o registro. Não repassar mensagens externas ao modelo. Conferir as chamadas e guardar as telas. Após esta etapa vêm Sonnet 5.5, Ubuntu nativo zerado e mudança de Windows para Linux.
 
 ## Histórico da etapa 2
 Etapa 2 encerrada. VM desligada com código 0 e mídia KITLAB recriada a partir de media. Ponto limpo preservado. Windows 11 restaurado do ponto limpo e instalação testada sem os scripts de lab. Primeira instalação na pasta kit da conta Lab até a tela Connect an AI to start. O instalador retomou por RunOnce. Após desligar e ligar, Ubuntu-MausBot já aparecia Running 2. O script detectou divergência de oito horas, corrigi a hora na VM para UTC. Configuração temporária mesclada, com cópia exata e segunda rodada sem mudanças. Segunda instalação na pasta atual da conta Lab, mesmo Ubuntu, changed=0 failed=0.

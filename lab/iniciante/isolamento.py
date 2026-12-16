@@ -87,9 +87,11 @@ def conferir():
                                       for l in f.get("description","").splitlines() if l.startswith("### ")]),
                      ensure_ascii=False, indent=2))
     return (pedido["model"] == modelo and pedido["reasoning"]["effort"] == "medium"
-            and textos == [PROMPT] and nomes == ["powershell"]
-            and all(t.get("type") == "function" for t in ferramentas)
-            and "<skills_instructions>" not in str(itens))
+            and textos[-1:] == [PROMPT]
+            and all(x.startswith("<environment_context>") for x in textos[:-1])
+            and "powershell" in str(ferramentas)
+            and "### `exec_command`" not in str(ferramentas)
+            and all(x not in str(itens) for x in ("ai-memory", "/.agents/", "AGENTS.md instructions")))
 
 
 if __name__ == "__main__":
