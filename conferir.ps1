@@ -1,0 +1,36 @@
+param([switch]$Maquina)
+. "$PSScriptRoot\maquina\windows.ps1"
+$falha = 0
+function Item($nome,$ok,$acao) {
+    if ($ok) { Write-Output "ok | $nome" }
+    else { Write-Output "falta | $nome | $acao"; $script:falha = 1 }
+}
+# Listar antes de executar qualquer processo Linux.
+$ativos = @(wsl.exe --list --running --quiet | ForEach-Object { ($_ -replace '\x00','').Trim() })
+Item 'Ubuntu ativo' ($ativos -contains $distro) 'Entre novamente no Windows e confira o atalho de inicio.'
+foreach ($arquivo in @($inicio,$app)) {
+    $certo = $false
+    if (Test-Path -LiteralPath $arquivo) {
+        $atalho = (New-Object -ComObject WScript.Shell).CreateShortcut($arquivo)
+        $esperado = if ($arquivo -eq $inicio) { $ligar } else { $abrir }
+        $certo = $atalho.TargetPath -eq "$env:WINDIR\System32\wsl.exe" -and $atalho.Arguments -eq $esperado
+    }
+    Item ([IO.Path]::GetFileName($arquivo)) $certo 'Repita instalar.ps1.'
+}
+$valores = @{}
+$secao = ''
+if (Test-Path -LiteralPath $cfg) {
+    foreach ($linha in [IO.File]::ReadAllLines($cfg)) {
+        if ($linha -match '^\s*\[([^\]]+)\]') { $secao = $Matches[1].Trim() }
+        elseif ($alvos[$secao] -and $linha -match "^\s*$($alvos[$secao])\s*=") {
+            $valores[$secao] = $linha -match '=\s*-1\s*([#;].*)?$'
+        }
+    }
+}
+foreach ($s in $alvos.Keys) { Item $alvos[$s] $valores[$s] 'Repita instalar.ps1 e reinicie.' }
+if ($ativos -notcontains $distro) { exit 1 }
+$opcoes = @()
+if ($Maquina) { $opcoes += '--maquina' }
+wsl.exe -d $distro -u maus --cd $PSScriptRoot --exec python3 kit/conferir.py --windows ([DateTimeOffset]::UtcNow.ToUnixTimeSeconds()) @opcoes
+if ($LASTEXITCODE) { exit $LASTEXITCODE }
+exit $falha

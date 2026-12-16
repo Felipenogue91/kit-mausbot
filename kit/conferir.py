@@ -1,0 +1,69 @@
+#!/usr/bin/env python3
+"""Conferência somente leitura. Uma linha por item e falha para cada requisito ausente."""
+import argparse
+import json
+import os
+import platform
+import subprocess
+import time
+from pathlib import Path
+
+
+def executa(*args):
+    try:
+        p = subprocess.run(args, capture_output=True, text=True, timeout=40)
+        return p.stdout.strip() if p.returncode == 0 else None
+    except (OSError, UnicodeError, subprocess.TimeoutExpired):
+        return None
+
+
+def conferir(maquina=False, windows=None):
+    erros = []
+
+    def item(nome, ok, acao, pessoa=False):
+        if ok:
+            print(f"ok | {nome}")
+        else:
+            print("depende da pessoa" if pessoa else "falta", nome, acao, sep=" | ")
+            erros.append(nome)
+
+    reparar = "Repita instalar.ps1 no Windows ou bash instalar.sh --maquina no Ubuntu."
+    wsl = "microsoft" in platform.release().lower()
+    if wsl or windows is not None:
+        item("WSL2", "wsl2" in platform.release().lower(), reparar)
+        item("relógios Windows e Ubuntu", windows is not None and abs(time.time()-windows) <= 60,
+             "Sincronize a hora do Windows, reinicie e use conferir.ps1.")
+        item("interface gráfica", os.getenv("DISPLAY") or os.getenv("WAYLAND_DISPLAY"), reparar)
+        item("serviços após sair", executa("loginctl", "show-user", str(os.getuid()), "-p", "Linger", "--value") == "yes", reparar)
+    item("usuário comum", os.getuid() != 0, "Use a conta pessoal do Ubuntu.")
+    for cmd in ["node", "npm", "git", "ansible-playbook", "openmausbot"]:
+        versao = executa(cmd, "--version")
+        item(cmd, versao and (cmd != "node" or versao.startswith("v24.")), reparar)
+    item("Python e YAML", executa("python3", "-c", "import yaml,tomllib") is not None, reparar)
+    item("áudio", executa("dpkg-query", "-W", "-f=${Status}", "libasound2t64") == "install ok installed", reparar)
+    item("MausBot", os.access("/opt/OpenMausBot/openmausbot", os.X_OK), reparar)
+    if not maquina:
+        cfg = Path.home()/".config/kit-mausbot"
+        try:
+            registro = json.loads((cfg/"instalado.json").read_text())
+            arquivos = registro["arquivos"]
+            completo = bool(arquivos) and all(Path(p).exists() for p in arquivos)
+        except (OSError, ValueError, KeyError, TypeError):
+            completo = False
+            registro = {}
+        item("arquivos do kit", completo and (cfg/"perfil.toml").is_file(), "Repita bash instalar.sh.")
+        if registro.get("agendamento"):
+            item("ciclo diário", executa("systemctl", "--user", "is-active", "kit-ciclo-diario.timer") == "active", "Confira o agendamento do usuário.")
+        item("memória", executa("ai-memory", "doctor") is not None, "Confira ai-memory setup no Ubuntu.")
+        item("conectores", executa(str(Path.home()/".local/bin/mcp-sync"), "--check") is not None, "Confira mcp-sync no Ubuntu.")
+        item("IA", executa("openmausbot", "doctor", "--json") is not None, "Abra o MausBot e conecte a IA.", True)
+    else:
+        print("depende da pessoa | IA | Abra o MausBot e conecte sua conta. Só a máquina foi avaliada.")
+    return int(bool(erros))
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--maquina", action="store_true")
+    parser.add_argument("--windows", type=int)
+    raise SystemExit(conferir(**vars(parser.parse_args())))

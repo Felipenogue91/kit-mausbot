@@ -1,4 +1,7 @@
 ## Conversão em andamento
+Disco comparado com limpo, resultado Images are identical. Entrada instalar.ps1 e verificação conferir.ps1 prontas para ensaio. Próximo passo na VM kit-wsl2, extrair D:\kit.tar na conta Lab e iniciar instalar.ps1.
+
+## Conversão em andamento
 Playbook em maquina/base.yml com sintaxe aceita. Resta integrar o Windows e testar após restaurar storage. As notas abaixo são da etapa 1.
 
 # Estado de feat/kit-wsl2 em 16/12/2026
