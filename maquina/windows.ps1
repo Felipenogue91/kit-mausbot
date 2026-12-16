@@ -53,10 +53,10 @@ function Ajustar-Config {
 
 function Criar-Atalho($arquivo,$parametros) {
     $link = (New-Object -ComObject WScript.Shell).CreateShortcut($arquivo)
-    $exe = "$env:WINDIR\System32\wsl.exe"
+    $exe = $destinoAtalho
     if (Test-Path -LiteralPath $arquivo) {
         if ($link.TargetPath -eq $exe -and $link.Arguments -eq $parametros) { return }
-        $copia = "$arquivo.antes-kit-$([DateTime]::Now.Ticks)"
+        $copia = "$base\$([IO.Path]::GetFileName($arquivo)).antes-kit-$([DateTime]::Now.Ticks)"
         Copy-Item -LiteralPath $arquivo -Destination $copia
         Write-Warning "Atalho alterado guardado em $copia"
     }
@@ -65,5 +65,13 @@ function Criar-Atalho($arquivo,$parametros) {
     $link.WindowStyle = 7
     $link.Save()
 }
-$abrir = "-d $distro -u maus --cd ~ --exec /usr/local/bin/abrir-mausbot"
-$ligar = $abrir
+function Atualizar-Destino {
+    $script:destinoAtalho = "$env:WINDIR\System32\wsl.exe"
+    $script:abrir = "-d $distro -u maus --cd ~ --exec /usr/local/bin/abrir-mausbot"
+    if (Test-Path -LiteralPath "$base\ponte-ativa.txt") {
+        $script:destinoAtalho = "$env:WINDIR\System32\WindowsPowerShell\v1.0\powershell.exe"
+        $script:abrir = '-NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File "' + $base + '\ponte\ponte.ps1" Abrir'
+    }
+    $script:ligar = $abrir
+}
+Atualizar-Destino

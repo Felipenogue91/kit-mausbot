@@ -35,7 +35,7 @@ foreach ($arquivo in @($inicio,$app)) {
     if (Test-Path -LiteralPath $arquivo) {
         $atalho = (New-Object -ComObject WScript.Shell).CreateShortcut($arquivo)
         $esperado = if ($arquivo -eq $inicio) { $ligar } else { $abrir }
-        $certo = $atalho.TargetPath -eq "$env:WINDIR\System32\wsl.exe" -and $atalho.Arguments -eq $esperado
+        $certo = $atalho.TargetPath -eq $destinoAtalho -and $atalho.Arguments -eq $esperado
     }
     Item ([IO.Path]::GetFileName($arquivo)) $certo 'Repita instalar.ps1.'
 }
@@ -53,7 +53,13 @@ foreach ($s in $alvos.Keys) { Item $alvos[$s] $valores[$s] 'Repita instalar.ps1 
 if ($ativos -notcontains $distro) { exit 1 }
 $opcoes = @()
 if ($Maquina) { $opcoes += '--maquina' }
-wsl.exe -d $distro -u maus --cd $PSScriptRoot --exec python3 kit/conferir.py --windows ([DateTimeOffset]::UtcNow.ToUnixTimeSeconds()) @opcoes
+$comando = @('python3','kit/conferir.py')
+if (Test-Path "$base\ponte-ativa.txt") {
+    & powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$PSScriptRoot\ponte.ps1" Conferir
+    if ($LASTEXITCODE) { $falha = 1 }
+    $comando = @('env','OMB_PORT=18765') + $comando
+}
+wsl.exe -d $distro -u maus --cd $PSScriptRoot --exec @comando --windows ([DateTimeOffset]::UtcNow.ToUnixTimeSeconds()) @opcoes
 if ($LASTEXITCODE) { exit $LASTEXITCODE }
 if ($Maquina -and !$falha) {
     wsl.exe -d $distro -u maus --cd $PSScriptRoot --exec python3 maquina/andamento.py
