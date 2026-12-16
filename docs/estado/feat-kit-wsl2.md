@@ -17,3 +17,6 @@ Na pasta ~/VMs/kit-mausbot, usar docker start kit-wsl2 para ligar e desligar pel
 
 ## Material preparado
 lab/wsl2 contém base.yml, serviço de pulso, scripts Linux, ajuste.wslconfig e atalho de login. Sintaxe do playbook aceita. A proteção barrou o Linux hospedeiro antes de instalar (changed=0, failed=1 esperado só neste teste negativo). Unidade verificada sem ativação. Mídias WSL 3.0.5 e Ubuntu 24.04.5 x64 em media com SHA256 conferido. Falta executar no convidado.
+
+## Instalação em andamento
+Tela do instalador em 84%. Mídia lab.iso na pasta da VM pronta, ainda desconectada. O pacote Debian oficial e a CLI bateram com os hashes. lab/wsl2/conferir.py passou em cinco casos sintéticos, inclusive falhas no começo e no fim. Medir por pelo menos 1800 s com no mínimo 30 registros e no máximo 75 s entre registros, incluindo as bordas. Usar duas marcas de tempo externas ao arquivo.
