@@ -83,3 +83,9 @@ O chefe pode organizar o trabalho que você pediu e rodar as conferências. Para
 - Alterações locais no app, serviços paralelos e avisos por endereços privados ficaram fora porque dependiam de uma instalação específica. O kit usa as telas e os comandos oficiais.
 - Contas extras, troca automática de conta, vigia de cotas e automações privadas ficaram fora porque eram do computador de origem. O Warp do kit mantém os recursos gerais.
 - Busca semântica, Ollama, repowise e Docker ficaram fora da instalação padrão para o kit rodar em máquinas comuns.
+
+## Retomada e confirmação de conta
+
+No Windows, a entrada com `-Assistido` cria `receita-estado.json` junto ao kit antes da autorização se ainda não existir. A janela abre separadamente. O primeiro retorno confirma apenas a solicitação de abertura. Ao voltar, a IA consulta o registro do Windows e confere a máquina antes de repetir qualquer etapa.
+
+O diagnóstico oficial pode informar que o app funciona mesmo na tela inicial sem login. A conferência completa exige também `ia_conectada` igual a `true` no andamento da conta comum em `~/.config/kit-mausbot/receita-estado.json`. Essa informação vem da confirmação da pessoa na tela e pode ficar desatualizada se ela sair da conta depois.

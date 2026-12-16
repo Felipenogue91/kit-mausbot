@@ -68,3 +68,22 @@ def test_sync_sem_fonte_nao_passa(tmp_path, monkeypatch):
     r = subprocess.run([sys.executable, str(sync), "--check"], text=True, capture_output=True)
     assert r.returncode == 1
     assert "fonte global vazia" in r.stdout
+
+
+def test_app_aberto_sem_login_nao_aprova_ia(monkeypatch, tmp_path, capsys):
+    import json
+
+    respostas = simular(monkeypatch)
+    monkeypatch.setenv("HOME", str(tmp_path))
+    pasta = tmp_path / ".config/kit-mausbot"
+    pasta.mkdir(parents=True)
+    estado = pasta / "receita-estado.json"
+    respostas["openmausbot"] = '{"ok":true,"availableEngineCount":1}'
+    for valor in (False, "true", 1, None, True):
+        estado.write_text(json.dumps({"ia_conectada": valor}))
+        conferir.conferir(False, 1000)
+        assert ("ok | IA" in capsys.readouterr().out) == (valor is True)
+    for invalido in (None, "texto", "[]", '{"ok":false}'):
+        respostas["openmausbot"] = invalido
+        conferir.conferir(False, 1000)
+        assert "depende da pessoa | IA" in capsys.readouterr().out

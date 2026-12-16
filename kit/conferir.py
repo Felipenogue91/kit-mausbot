@@ -63,7 +63,6 @@ def conferir(maquina=False, windows=None):
             memoria = False
         alinhado = executa(str(binario/"mcp-sync"), "--check") is not None
         item("conectores", memoria and alinhado, "Confira ai-memory na fonte compartilhada e rode mcp-sync no Ubuntu.")
-        item("IA", executa("openmausbot", "doctor", "--json") is not None, "Abra o MausBot e conecte a IA.", True)
         equipe = cfg/"equipe-mausbot.yaml"
         item("equipe", equipe.is_file() and executa("openmausbot", "team", "apply", str(equipe), "--check") is not None,
              "Confira o plano da equipe e o resultado no app.")
@@ -73,6 +72,15 @@ def conferir(maquina=False, windows=None):
             estado = json.loads((cfg/"receita-estado.json").read_text())
         except (OSError, ValueError):
             estado = {}
+        # O aplicativo pode estar saudável e listar um motor antes do login.
+        try:
+            diagnostico = json.loads(executa("openmausbot", "doctor", "--json") or "null")
+        except ValueError:
+            diagnostico = None
+        confirmado = isinstance(estado, dict) and estado.get("ia_conectada") is True
+        saudavel = isinstance(diagnostico, dict) and diagnostico.get("ok") is True
+        item("IA", confirmado and saudavel,
+             "Confirme o login no MausBot, registre ia_conectada e confira o comando oficial.", True)
         for etapa in ("rotinas", "celular"):
             item(etapa, isinstance(estado, dict) and estado.get(etapa) is True,
                  "Confirme pela tela no passo da receita e registre a confirmação.", True)

@@ -60,6 +60,21 @@ function Instalar {
 if ($Assistido) {
     # A conversa precisa voltar antes da janela que pede consentimento.
     if ($Retomar) { throw 'Use somente uma forma de entrada.' }
+    # Crie antes da autorização, sem substituir o andamento que a IA já salvou.
+    $estado = Join-Path $PSScriptRoot 'receita-estado.json'
+    if (!(Test-Path -LiteralPath $estado)) {
+        $dados = [ordered]@{
+            passo_atual = 'prerequisitos'
+            passos_conferidos = @()
+            erros = @()
+            ia_conectada = $false
+            rotinas = $false
+            celular = $false
+            retomar = 'Leia o registro de instalacao do Windows e confira a maquina antes de repetir. Preserve perfil.toml.'
+        }
+        $json = $dados | ConvertTo-Json
+        New-Item -Path $estado -ItemType File -Value $json -ErrorAction Stop | Out-Null
+    }
     $argsJanela = '-NoProfile -ExecutionPolicy Bypass -File "' + $PSCommandPath + '"'
     Start-Process powershell.exe -ArgumentList $argsJanela -WindowStyle Normal
     Write-Output 'Inicio solicitado. Ainda nao instalado. Peca para clicar Sim no Windows PowerShell e pressionar Enter quando a janela pedir reinicio. Ao voltar, confirmar novamente. Aguarde o fim antes de conferir.'

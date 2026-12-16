@@ -10,6 +10,7 @@ regras:
   - Diga o que vai instalar e de onde antes de instalar. Use as permissões normais do programa atual.
   - Senha entra na tela de login. Token vai no local indicado, em privado, sem mostrar seu conteúdo no chat nem em logs.
   - Grave passo atual, passos conferidos e erros sem segredos em ~/.config/kit-mausbot/receita-estado.json, na conta comum do Ubuntu ou Mac. Antes de o Ubuntu existir use a pasta do kit no Windows e transfira o andamento ao retomar. Ao retomar, leia o estado e confira o que já foi feito antes de repetir qualquer ação.
+  - Registre ia_conectada como true no andamento do Ubuntu ou Mac só após a pessoa confirmar o login na tela do aplicativo. O diagnóstico do comando sozinho não prova login. Se adiado, mantenha false.
   - No arquivo de andamento registre rotinas e celular como booleanos. Só grave true após confirmar as rotinas pausadas no app e receber a confirmação da pessoa no celular, respectivamente.
   - Tente se_der_erro na ordem que se aplicar. Se ainda falhar, registre o ponto exato e explique em uma linha como destravar.
 
@@ -42,7 +43,7 @@ passos:
     precisa_de: []
     faz:
       todos: >
-        Identifique o sistema, a arquitetura, a distribuição no Linux e os programas já disponíveis:
+        No Windows um atalho de Python ou WSL não comprova instalação. Identifique o sistema, a arquitetura, a distribuição no Linux e os programas já disponíveis:
         Node, Python, Git, Warp, Claude Code, Codex, agy, MausBot e ai-memory. Procure o perfil e o
         estado do kit. Pergunte nome, fuso e pasta dos projetos que ainda não estiverem no perfil.
         Confirme os valores e grave perfil.toml a partir de perfil.exemplo.toml na pasta do kit.
@@ -69,7 +70,7 @@ passos:
         Antes de executar, diga que a janela de autorização pode sumir se demorar. Peça para
         clicar Sim no Windows PowerShell, pressionar Enter só quando pedir reinício e confirmar
         novamente após entrar. Execute você powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\instalar.ps1 -Assistido
-        na pasta extraída. O retorno inicial só confirma que a janela foi solicitada.
+        na pasta extraída. A entrada assistida cria o andamento inicial se faltar. O retorno inicial só confirma que a janela foi solicitada.
         Avise que o Ubuntu ficará ativo após o login e os prazos de inatividade valem para todo o WSL.
         Espere a confirmação do reinício e o retorno do instalador. Verifique o registro indicado no PROMPT.md.
         Continue no Ubuntu-MausBot como maus. Copie o kit e o perfil para a pasta Linux conforme o prompt.
@@ -98,7 +99,7 @@ passos:
     faz:
       linux: Abra /opt/OpenMausBot/openmausbot no Ubuntu como usuário comum.
       mac: Mostre https://www.openmausbot.com/download e indique o .dmg da arquitetura detectada. Abra o aplicativo.
-      windows: Abra o atalho Abrir MausBot na área de trabalho do Windows.
+      windows: Abra o atalho Abrir MausBot na área de trabalho do Windows. Aguarde a tela de conexão. Se a pessoa escolher ChatGPT, o botão é Set up ChatGPT.
     conferir:
       - acao: Em Connect an AI, instale a integração escolhida dentro do MausBot e aguarde a pessoa entrar na conta.
         espera: Pelo menos uma IA conectada no aplicativo.

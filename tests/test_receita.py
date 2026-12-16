@@ -112,3 +112,10 @@ def test_windows_limpo_nao_chama_atalho_interativo():
     antes = codigo.split("wsl.exe --list", 1)[0]
     assert r'Test-Path -LiteralPath "$env:ProgramFiles\WSL\wsl.exe"' in antes
     assert "exit 1" in antes
+
+
+def test_andamento_antes_de_abrir_janela():
+    texto = (RAIZ / "instalar.ps1").read_text().split("if ($Assistido) {")[1]
+    assert texto.index("Test-Path -LiteralPath $estado") < texto.index("New-Item -Path $estado")
+    assert texto.index("New-Item -Path $estado") < texto.index("Start-Process powershell.exe")
+    assert "passos_conferidos = @()" in texto
