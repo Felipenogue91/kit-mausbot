@@ -1,4 +1,7 @@
 ## Conversão em andamento
+Do disco limpo ao Abrir MausBot, confirmei Welcome to MausBot e Connect an AI to start. VM desligada pelo Windows e religada com a nova mídia. Sem abrir Linux, executar D:\test.cmd no Windows da VM, depois D:\p.cmd. Capturas na entrega.
+
+## Conversão em andamento
 Nove testes isolados passaram. VM instalando Ansible. Quando a primeira rodada terminar, abrir o app, desligar a VM e preparar a cópia final de teste com /tmp/kit-media2.sh. No novo login usar a mídia de teste para verificar antes de abrir o Ubuntu.
 
 ## Conversão em andamento
