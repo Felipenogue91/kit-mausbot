@@ -14,3 +14,6 @@ Intel VT-x, virtualização aninhada Y, Docker 29.1.3, porta livre. VM criada em
 
 ## Operação
 Na pasta ~/VMs/kit-mausbot, usar docker start kit-wsl2 para ligar e desligar pelo Windows. Conferir docker inspect -f '{{.State.Status}}' kit-wsl2 antes de mexer nos discos. Para descartar, com a VM desligada, docker rm kit-wsl2 e remover somente a pasta exclusiva da VM, inclusive o ponto limpo se também quiser perdê-lo.
+
+## Material preparado
+lab/wsl2 contém base.yml, serviço de pulso, scripts Linux, ajuste.wslconfig e atalho de login. Sintaxe do playbook aceita. A proteção barrou o Linux hospedeiro antes de instalar (changed=0, failed=1 esperado só neste teste negativo). Unidade verificada sem ativação. Mídias WSL 3.0.5 e Ubuntu 24.04.5 x64 em media com SHA256 conferido. Falta executar no convidado.
