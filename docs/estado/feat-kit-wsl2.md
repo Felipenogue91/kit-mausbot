@@ -1,13 +1,13 @@
 # Estado de feat/kit-wsl2 em 16/12/2026
 
 ## Fazendo agora
-Teste de continuidade aprovado. Ansible iniciado às 14:01:14 UTC.
+Ensaio concluído. VM desligada. Windows, Ubuntu em WSL2, continuidade com ajuste, Ansible e interface local aprovados até a conexão da IA.
 
 ## Próximo passo exato
-Consultar docker logs kit-wsl2 e dentro do Ubuntu como root, tail -30 /root/base.log. Conferir ambas as rodadas e abrir a interface como lab.
+Se for retomar, ligar a VM e abrir a interface pela conta lab como descrito abaixo. Não converter os instaladores nesta etapa.
 
 ## Decisões em aberto
-Aguardar evidência antes de converter o kit.
+Base recomendada para a próxima etapa. Conversas autenticadas e ferramentas da IA seguem sem teste.
 
 ## Feito e verificado
 Intel VT-x, nested Y, Docker 29.1.3. VM com 8 GiB e limite de 10 GiB, 4 CPUs, disco qcow2 esparso de 64 GB. Parar antes de restarem 40 GB livres. Ubuntu 24.04.5 x64, WSL 3.0.5 e pacotes oficiais do MausBot conferidos por hash. Sintaxe de base.yml aceita e proteção barrou o Linux hospedeiro. Serviço verificado sem ativação. conferir.py passou em cinco casos sintéticos. Ponto limpo verificado com qemu-img check e compare. Manter serial padrão para o dockur detectar o boot.
@@ -15,7 +15,7 @@ Intel VT-x, nested Y, Docker 29.1.3. VM com 8 GiB e limite de 10 GiB, 4 CPUs, di
 ## Operação
 Na pasta ~/VMs/kit-mausbot, com 18006 livre, docker start kit-wsl2. Abrir http://127.0.0.1:18006 e desligar pelo menu Iniciar. Confirmar exited com docker inspect -f '{{.State.Status}}' kit-wsl2 antes de mexer nos discos. Para voltar ao início, com pelo menos 55 GiB livres e VM parada, preservar o disco atual e restaurar a cópia protegida com os comandos abaixo. Manter lab.iso na pasta.
 ```bash
-cd ~/VMs/kit-mausbot
+cd ~/VMs/kit-mausbot || exit 1
 test "$(docker inspect -f '{{.State.Status}}' kit-wsl2)" = exited &&
   mv storage "anterior-$(date +%s)" &&
   mkdir storage &&
@@ -37,4 +37,24 @@ Boot 13:27:09, Ubuntu Running 2 e VM active 9292 às 13:29:13 sem abrir o Linux.
 Após o login o pulso voltou às 13:27:31 UTC, antes de qualquer consulta. Mesma VM 9292 em Running 2 às 13:29:13 e 14:00:30. De 13:29:25 a 13:59:55 UTC foram 31 pulsos em 1830 s e maior intervalo 60 s. Antes desse boot, um registro isolado em 21:26:45 UTC coincidiu com a diferença de oito horas entre os relógios. Não usar esse registro para medir a retomada. Arquivos atividade.log e pulso.log na entrega.
 
 ## Ansible
-Duas rodadas no WSL2, primeiro changed=8 e depois changed=0, failed=0 em ambas. Node 24.14.0, npm 11.9.0, Python 3.12.3, PyYAML 6.0.1, Git 2.43.0, Ansible Core 2.16.3, CLI e aplicativo 0.1.208. Primeira abertura falhou por falta de libasound.so.2. Adicionada libasound2t64 no playbook no Ubuntu e na branch, mesmo SHA256 a966f2ccf4f7497d2d220220743a3f050d06f542f635297ae151e77ed4c857b2. Repetindo bash lab/rodar.sh em /root. Atualizar lab.iso após desligamento.
+Duas rodadas no WSL2, primeiro changed=8 e depois changed=0, failed=0 em ambas. Node 24.14.0, npm 11.9.0, Python 3.12.3, PyYAML 6.0.1, Git 2.43.0, Ansible Core 2.16.3, CLI e aplicativo 0.1.208. Primeira abertura falhou por falta de libasound.so.2. Adicionada libasound2t64 no playbook no Ubuntu e na branch, mesmo SHA256 a966f2ccf4f7497d2d220220743a3f050d06f542f635297ae151e77ed4c857b2. Depois do ajuste em /root, bash lab/rodar.sh terminou com changed=1 e depois changed=0, failed=0 nas duas. lab.iso atualizada após desligar.
+
+## Abrir a interface da cópia instalada
+Usar Executar no Windows da VM (Win+R).
+```text
+wsl -d Ubuntu -u lab -- /opt/OpenMausBot/openmausbot
+```
+O aplicativo abriu via WSLg. Maximizar para ver o campo inteiro em 1280x800. Testados clique, teclado, rascunho apagado sem envio, Set up later e Connect an AI. Pelo botão Install ChatGPT plan here o próprio aplicativo instalou a integração no usuário lab e ofereceu Continue with ChatGPT. Paramos aí. Sem credenciais, sem conversa autenticada. Mensagens de erro de componentes da janela e nuvem no terminal não impediram esses passos. O atalho no login inicia o serviço de teste, não abre o MausBot.
+
+## Repetir depois de restaurar o ponto limpo
+1. Iniciar o mesmo contêiner, esperar a área de trabalho Lab e executar D:\go.cmd na mídia KITLAB como administrador da VM. Ativa os recursos e reinicia o Windows. A mídia contém só instaladores públicos e scripts de laboratório.
+2. Usar C:\lab\a.cmd ubuntu para instalar WSL e importar Ubuntu com versão 2. Depois C:\lab\a.cmd pulse instala e ativa pulso.service. Fechar inclusive a janela de boas-vindas. Após dois minutos usar C:\lab\a.cmd status e só depois C:\lab\a.cmd read. Reiniciar e repetir status.
+3. C:\lab\a.cmd adjust copia ajuste.wslconfig para o perfil e cria KitLab.lnk na pasta Inicializar. Reiniciar, aguardar login, verificar status, marcar a hora UTC do PC, esperar mais de 30 minutos e marcar o fim. Consultar status antes de read. Para analisar, passar o arquivo de horários do Linux e as duas marcas UTC a lab/wsl2/conferir.py. Critério de 30 registros em pelo menos 1800 s, sem intervalo acima de 75 s.
+4. C:\lab\a.cmd base executa lab/wsl2/rodar.sh na cópia em /root/lab, com duas rodadas. Ver /root/rodada-1.log e /root/rodada-2.log. Como a segunda rodada pode reutilizar o cache, conferir também os programas instalados. Se o índice Ubuntu mudar, verificar as versões antes de refazer o ensaio. O instalador do Ansible usa a versão da distribuição. As dependências indiretas do npm não têm arquivo de trava neste piloto.
+5. Na cópia já usada, o arquivo em /root/lab/base.yml contém a correção de áudio. A cópia intermediária em C:\lab é anterior à correção. Não repetir pulse nessa cópia, pois recopia os arquivos antigos. Para repetir do zero usar o ponto limpo e a mídia atualizada. A restauração completa não foi ensaiada.
+
+## Recriar somente o contêiner se necessário
+Com os discos do teste parados em storage, mídia na pasta, nome e porta livres, dentro de ~/VMs/kit-mausbot. A imagem foi fixada pelo identificador testado.
+```bash
+docker run -d --name kit-wsl2 --device=/dev/kvm --memory=10g --memory-swap=10g --cpus=4 --stop-timeout=120 -e VERSION=11 -e MONITOR=/storage/lab.sock -e ARGUMENTS="-drive file=/lab.iso,media=cdrom,readonly=on,if=none,id=lab -device usb-storage,drive=lab" -v "$PWD/lab.iso:/lab.iso:ro" -e VMX=Y -e HV=N -e CPU_FLAGS=hypervisor=off -e NETWORK=user -e RAM_SIZE=8G -e CPU_CORES=4 -e DISK_SIZE=64G -e DISK_FMT=qcow2 -e ALLOCATE=N -e USERNAME=Lab -e VERIFY=Y -p 127.0.0.1:18006:8006 -v "$PWD/storage:/storage" dockurr/windows@sha256:16fd7c39a3e48bb946d29c59dc6015942e5b900a1fa5d7e5552053bfc48ee2ea
+```
