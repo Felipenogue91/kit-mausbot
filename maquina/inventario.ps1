@@ -29,6 +29,13 @@ function Inventario {
         $registro = $programas | Where-Object DisplayName -Match $padrao | Select-Object -First 1
         $local = $comando.Source
         $v = $comando.FileVersionInfo.ProductVersion
+        if (!$v -and $nome -eq 'npm' -and $local) {
+            $manifesto = Join-Path (Split-Path $local) 'node_modules\npm\package.json'
+            if (Test-Path -LiteralPath $manifesto) {
+                try { $v = (Get-Content -LiteralPath $manifesto -Raw | ConvertFrom-Json).version }
+                catch { $v = $null }
+            }
+        }
         if (!$v) { $v = $registro.DisplayVersion }
         if (!$local) { $local = $registro.InstallLocation }
         if (!$local) { $local = $registro.DisplayIcon }
@@ -50,12 +57,16 @@ function Inventario {
     if (($existente.BasePath -replace '^\\\\\?\\','') -ne "$base\Linux" -or $existente.Version -ne 2) {
         throw "Outro $distro encontrado. Confira a origem antes de continuar."
     }
-    "Windows|$distro|$base\Linux|WSL2|usar"
+    $sistema = wsl.exe -d $distro -u root --exec cat /etc/os-release
+    if ($LASTEXITCODE -or $sistema -notcontains 'ID=ubuntu' -or $sistema -notcontains 'VERSION_ID="24.04"') {
+        throw "Confira a distribuicao. O kit precisa de Ubuntu 24.04."
+    }
+    "Windows|$distro|$base\Linux|24.04 WSL2|usar"
     $linhas = @(wsl.exe -d $distro -u root --cd "$PSScriptRoot" --exec bash versoes.sh)
     if ($LASTEXITCODE -or $linhas.Count -ne 3) { throw 'Falhou a leitura das versoes no Ubuntu.' }
     foreach ($linha in $linhas) { "Ubuntu|$linha" }
     $usuario = 'maus'
-    wsl.exe -d $distro -u root --exec id -u maus 2>$null | Out-Null
+    wsl.exe -d $distro -u root --exec getent passwd maus | Out-Null
     if ($LASTEXITCODE) { $usuario = 'root' }
     wsl.exe -d $distro -u $usuario --cd "$PSScriptRoot" --exec bash opcionais.sh |
         ForEach-Object { "Ubuntu|$_" }

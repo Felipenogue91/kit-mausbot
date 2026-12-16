@@ -182,10 +182,12 @@ def comandos(sistema: str) -> dict[str, Path]:
     }
 
 
-def instalar_comandos(sistema: str) -> None:
+def instalar_comandos(sistema: str, warp: bool = True) -> None:
     binp = HOME / ".local" / "bin"
     binp.mkdir(parents=True, exist_ok=True)
     for nome, alvo in comandos(sistema).items():
+        if nome == "warp-sessao" and not warp:
+            continue
         if sistema == "windows":
             escrever(binp / f"{nome}.cmd", f'@echo off\r\n"{Path(sys.executable)}" "{alvo}" %*\r\n'.encode("utf-8"))
             continue
@@ -518,7 +520,7 @@ def main(argv=None) -> int:
     if inst.get("ciclo", True):
         copiar(KIT / "ciclo", HOME / ".agents" / "kit" / "ciclo", v)
     copiar(KIT / "kit_status.py", HOME / ".agents" / "kit" / "kit_status.py", v)
-    instalar_comandos(a.sistema)
+    instalar_comandos(a.sistema, warp=inst.get("warp", True))
     configurar_claude(a.sistema, perfil, a.sem_hooks)
     if not a.sem_hooks:
         ligar_hooks(a.sistema, perfil)

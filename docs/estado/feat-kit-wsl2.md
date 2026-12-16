@@ -1,6 +1,8 @@
 # Estado de feat/kit-wsl2 em 16/12/2026
 
 ## Fazendo agora
+Primeira instalação no Windows usado passou até a conexão. Energia na tomada 900 para 0 e desfazer para 900, bateria 600. Inventário corrigido para o Ubuntu incompleto, npm e versão do Ubuntu. No modo manual não criar comando inválido de automação Warp. Suíte completa 190 testes e 36 subtestes. Próximo passo repetir com Node 22.14.0 oficial no Ubuntu, conferir atualização, energia e abertura única ao reiniciar.
+
 Windows usado em teste. Ubuntu nativo, migração para Linux e Mac adiados. Disco restaurado após remover storage e anterior-iniciante1 autorizados. Comparação idêntica. Mídia de preparo em /tmp/usado. Conta fictícia Lab com projeto, Git e .wslconfig. Warp abriu. Inventário e consentimento, controle de versões, atalho com trava e energia implementados, sintaxe Ansible aceita. Ainda falta ensaio completo.
 
 ## Anterior

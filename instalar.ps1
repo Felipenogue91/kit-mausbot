@@ -19,6 +19,16 @@ function Instalar {
     if ([int]$os.BuildNumber -lt 22000 -or $env:PROCESSOR_ARCHITECTURE -ne 'AMD64') { throw 'Use Windows 11 x64 e PowerShell de 64 bits.' }
     if (!(Get-CimInstance Win32_ComputerSystem).HypervisorPresent -and !(Get-CimInstance Win32_Processor).VirtualizationFirmwareEnabled) { throw 'Ative a virtualizacao no firmware do computador.' }
     if ([IO.DriveInfo]::new($base.Substring(0,3)).AvailableFreeSpace -lt 8GB) { throw 'Libere 8 GB para o Ubuntu.' }
+    $plano = @(Inventario)
+    $plano
+    $mantidos = foreach ($linha in $plano) {
+        if ($linha -match '^Windows\|([^|]+)\|.*\|usar$') { $Matches[1] }
+    }
+    if ($mantidos) { Write-Host "Vou manter no Windows: $($mantidos -join ', ')." }
+    $faltam = foreach ($linha in $plano) {
+        if ($linha -match '^[^|]+\|([^|]+)\|.*\|instalar(\||$)') { $Matches[1] }
+    }
+    if ($faltam) { Write-Host "Vou instalar: $($faltam -join ', ')." }
     $reiniciar = Ajustar-Config
     foreach($f in @('VirtualMachinePlatform','Microsoft-Windows-Subsystem-Linux')){
         if ((Get-WindowsOptionalFeature -Online -FeatureName $f).State -ne 'Enabled') {
@@ -35,8 +45,6 @@ function Instalar {
         shutdown.exe /r /t 0
         return
     }
-    $plano = @(Inventario)
-    $plano
     $aprovadas = @('nenhuma')
     foreach ($linha in $plano) {
         $sistema,$nome,$local,$numero,$acao,$minimo = $linha.Split('|')
@@ -68,7 +76,8 @@ function Instalar {
     if ($LASTEXITCODE) { throw 'Falha no Ubuntu. Confira a ultima tarefa e repita instalar.ps1.' }
     Criar-Atalho $inicio $ligar
     Criar-Atalho $app $abrir
-    & "$PSScriptRoot\energia.ps1"
+    try { & "$PSScriptRoot\energia.ps1" }
+    catch { Write-Warning "Confira a energia em Configuracoes. $_" }
     Write-Host 'Abra Abrir MausBot na area de trabalho. Confira a maquina com conferir.ps1 -Maquina.'
 }
 if ($Assistido) {

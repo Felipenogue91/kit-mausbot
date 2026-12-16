@@ -60,6 +60,18 @@ class TestInstalador(unittest.TestCase):
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
         return r.stdout
 
+    def test_warp_do_windows_sem_atalho_linux(self):
+        with tempfile.TemporaryDirectory() as pasta:
+            home = Path(pasta)
+            perfil = (RAIZ / "perfil.exemplo.toml").read_text()
+            (home / "perfil.toml").write_text(perfil.replace("warp = true", "warp = false"))
+            self.rodar_instalador(home, "linux")
+            atalho = home / ".local/bin/warp-sessao"
+            self.assertFalse(atalho.is_symlink())
+            atalho.write_text("meu comando")
+            self.rodar_instalador(home, "linux")
+            self.assertEqual(atalho.read_text(), "meu comando")
+
     def instalar(self, sistema, vault=True):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
