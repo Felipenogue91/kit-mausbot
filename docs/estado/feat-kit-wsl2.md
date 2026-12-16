@@ -1,6 +1,8 @@
 # Estado de feat/kit-wsl2 em 16/12/2026
 
 ## Fazendo agora
+20h03. Ponte comprovada na VM ligada kit-wsl2-7. Servidor transitório ponte-lab.service, serve --local --data-dir ~/ponte-lab --port 18765 --label Ubuntu-MausBot --no-pair. Ctrl+vírgula, This app, Connect to another computer, link gerado pelo pair no terminal do Ubuntu. Cliente admin em devices, sem conta, opção de tela desligada. PARCIAL.md atualizado. Equipe, memória e mensagens geradas na conta maus em ~/kit7. Próximo passo integrar modo opcional com seus próprios atalhos e testar reinício e reversão.
+
 Retomada da etapa 7, 19h55. Espaço resolvido, início com 107,9 GB livres. VM kit-wsl2-7 ligada no NVMe com mídia de kit e CanalLab, retomada do instalador após reiniciar e pacote Windows SHA256 OK. Em paralelo. Aguardar a instalação na tela. Próxima prova em conta maus com pasta exclusiva ~/ponte-lab e porta 18765. A versão 0.1.208 aceita loopback de outro ambiente em electron/server-probe.mjs. Gravar PARCIAL.md ao ver o resultado do cliente.
 
 ## Primeira tentativa
