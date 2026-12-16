@@ -1,6 +1,9 @@
 # Estado de feat/kit-wsl2 em 16/12/2026
 
 ## Fazendo agora
+Etapa 4. Pacote 460201e em Downloads, disco comparado, Windows ligado com hora corrigida após reinício. Controle Sonnet 5.5 high passou com uma ferramenta, plugins internos, Lab sem elevação. Próximo passo iniciar a primeira conversa via lab/iniciante/sonnet.py com arquivo novo em 5-sonnet-ensaio/evidencias, autorizar cada chamada revisada com s. Após reinício abrir outra conversa. Desligar ao final.
+
+## Histórico anterior
 Etapa 4. Corrigidos aviso da janela de falha e avanço ao login com transferência para o Ubuntu. 31 testes passaram. Próximo passo é validar PowerShell isolado com Sonnet 5.5 high, conta eni, antes da rodada de Marina. Disco storage substituído pela cópia de limpo. Conferir comparação na entrega 5-sonnet-ensaio.
 
 ## Histórico anterior
