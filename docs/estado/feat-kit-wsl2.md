@@ -1,6 +1,9 @@
 # Estado de feat/kit-wsl2 em 16/12/2026
 
 ## Fazendo agora
+Retomada da etapa 7, 19h55. Espaço resolvido, início com 107,9 GB livres. VM kit-wsl2-7 ligada no NVMe com mídia de kit e CanalLab, retomada do instalador após reiniciar e pacote Windows SHA256 OK. Em paralelo. Aguardar a instalação na tela. Próxima prova em conta maus com pasta exclusiva ~/ponte-lab e porta 18765. A versão 0.1.208 aceita loopback de outro ambiente em electron/server-probe.mjs. Gravar PARCIAL.md ao ver o resultado do cliente.
+
+## Primeira tentativa
 Etapa 7 bloqueada por espaço e conexão local não comprovada. Sem mudança no instalador. Sem login ou acesso externo. Guia docs/Windows-controle.md. Provas em ~/Workspace/runs/2026-12-16-095507-kit-mausbot-wsl2/7-comandar-windows. No Windows o aplicativo nativo 0.1.208 abriu a tela de conexão, Set up later fechou a janela. Em outro disco o Ubuntu com o app Linux aberto não iniciou serve na mesma base. Pilha na aquisição da pasta de dados. ai-memory 3.7.5 respondeu sem agentes. Geração de equipe e mensagens verificada apenas em Linux isolado.
 
 ## Próximo passo exato
