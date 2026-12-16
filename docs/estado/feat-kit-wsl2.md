@@ -1,6 +1,9 @@
 # Estado de feat/kit-wsl2 em 16/12/2026
 
 ## Fazendo agora
+Etapa 4, primeira rodada em andamento. Windows reiniciado e segunda autorização aceita às 20h03 UTC. Aguardar fechamento do instalador. Primeira conversa encerrada, 6 respostas, 1 colagem, 3 cliques e 1 Enter. Nova conversa via python3 lab/iniciante/sonnet.py no arquivo marina1b.jsonl da entrega. Não ajudar a máquina antes da conferência independente. No fim verificar perfil, andamento, desligar e finalizar relatório. Testes e verificação de dados passaram.
+
+## Histórico anterior
 Etapa 4. Pacote 460201e em Downloads, disco comparado, Windows ligado com hora corrigida após reinício. Controle Sonnet 5.5 high passou com uma ferramenta, plugins internos, Lab sem elevação. Próximo passo iniciar a primeira conversa via lab/iniciante/sonnet.py com arquivo novo em 5-sonnet-ensaio/evidencias, autorizar cada chamada revisada com s. Após reinício abrir outra conversa. Desligar ao final.
 
 ## Histórico anterior
