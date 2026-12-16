@@ -92,8 +92,11 @@ New-Item -ItemType Directory -Path $base -Force | Out-Null
 # A trava some com o processo, inclusive se o Windows reiniciar.
 $trava = [IO.File]::Open("$base\instalador.lock", 'OpenOrCreate', 'ReadWrite', 'None')
 try {
+    $erroAberto = "$base\falhou.txt"
+    [IO.File]::WriteAllText($erroAberto, '')
     Start-Transcript -Path "$base\instalacao.txt" -Append
     try { Instalar } catch {
+        [IO.File]::WriteAllText($erroAberto, 'falhou')
         Write-Warning $_
         Read-Host "Consulte $base\instalacao.txt. Enter para fechar"
         exit 1

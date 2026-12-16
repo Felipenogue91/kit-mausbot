@@ -13,6 +13,11 @@ if (Test-Path -LiteralPath $trava) {
         $leitura.Dispose()
     } catch [IO.IOException] {
         if (($_.Exception.GetBaseException().HResult -band 65535) -ne 32) { throw }
+        $erroAberto = "$base\falhou.txt"
+        if ((Test-Path -LiteralPath $erroAberto) -and ([IO.File]::ReadAllText($erroAberto) -eq 'falhou')) {
+            Write-Output "Falha na instalacao. Pressione Enter para fechar a janela de erro. Consulte $base\instalacao.txt e repita instalar.ps1 -Assistido na mesma pasta apos resolver a causa."
+            exit 1
+        }
         Write-Output 'Aguarde. Instalador em andamento. Nao reinicie por conta propria nem repita a instalacao. Siga a janela do instalador e confira de novo quando ela fechar.'
         exit 2
     }
@@ -50,4 +55,8 @@ $opcoes = @()
 if ($Maquina) { $opcoes += '--maquina' }
 wsl.exe -d $distro -u maus --cd $PSScriptRoot --exec python3 kit/conferir.py --windows ([DateTimeOffset]::UtcNow.ToUnixTimeSeconds()) @opcoes
 if ($LASTEXITCODE) { exit $LASTEXITCODE }
+if ($Maquina -and !$falha) {
+    wsl.exe -d $distro -u maus --cd $PSScriptRoot --exec python3 maquina/andamento.py
+    if ($LASTEXITCODE) { exit 1 }
+}
 exit $falha

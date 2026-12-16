@@ -73,8 +73,8 @@ passos:
         na pasta extraída. A entrada assistida cria o andamento inicial se faltar. O retorno inicial só confirma que a janela foi solicitada.
         Avise que o Ubuntu ficará ativo após o login e os prazos de inatividade valem para todo o WSL.
         Use a ferramenta PowerShell mesmo sem acesso às janelas. A pessoa só confirma na tela.
-        Na conferência, código 2 significa que o instalador está aberto. Aguarde sem pedir outro reinício. Verifique o registro indicado no PROMPT.md.
-        Continue no Ubuntu-MausBot como maus. Copie o kit e o perfil para a pasta Linux conforme o prompt.
+        Na conferência, código 2 indica instalação em curso. Aguarde sem pedir outro reinício. Verifique o registro indicado no PROMPT.md.
+        A conferência da máquina aprovada salva o andamento nos dois sistemas. Continue no Ubuntu-MausBot como maus. Copie o kit e o perfil para a pasta Linux conforme o prompt.
       mac: Use as instruções oficiais de https://brew.sh/ se necessário. Rode brew install node python git e, se escolhido, brew install --cask warp. Instale PyYAML em ambiente virtual e use esse Python nos geradores.
     depois: >
       No Ubuntu, se a pessoa quiser o Warp, use o pacote Linux de https://www.warp.dev/download.

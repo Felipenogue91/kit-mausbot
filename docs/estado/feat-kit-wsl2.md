@@ -1,6 +1,9 @@
 # Estado de feat/kit-wsl2 em 16/12/2026
 
 ## Fazendo agora
+Etapa 4. Corrigidos aviso da janela de falha e avanço ao login com transferência para o Ubuntu. 31 testes passaram. Próximo passo é validar PowerShell isolado com Sonnet 5.5 high, conta eni, antes da rodada de Marina. Disco storage substituído pela cópia de limpo. Conferir comparação na entrega 5-sonnet-ensaio.
+
+## Histórico anterior
 Etapa 3 encerrada com quatro rodadas. Sem aprovação da versão final no Windows limpo. Na quarta, pacote 4152ce2, o Luna medium guiou Ana até a tela de conexão sem pedir comandos manuais. Após o 404 do Ubuntu, o próprio Luna repetiu o instalador na mesma máquina. Depois da pausa, a mesma conversa recebeu o adiamento do login. Conferência completa 1, máquina 0 antes de reparo. O perfil já tinha a pasta pedida, apesar de o Luna dizer o contrário. A pendência de login ficou no registro inicial do Windows. O Luna não atualizou a etapa nem transferiu o andamento ao Ubuntu.
 
 O servidor não encontrou arquivos de Python e depois a mesma versão foi instalada. A correção posterior atualiza a lista em cada tentativa e repete uma vez após 30 segundos em caso de 404. Quatro casos simulados no Ansible local passaram. Não foi testada em nova instalação. O contêiner kit-wsl2 está desligado com código 0. Ponto limpo preservado e 51 GiB livres. O disco de teste atual tem a tarefa CanalLab da conta Lab e a mídia do quarto ensaio. A tarefa requer a mídia e só funciona com o receptor temporário do laboratório. Nada em execução.
