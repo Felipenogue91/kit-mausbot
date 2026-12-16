@@ -1,4 +1,7 @@
 ## Conversão em andamento
+Ubuntu importado, apt em andamento. Oito testes isolados passaram. Preparar nova mídia com tests e docs quando a VM estiver desligada para ensaiar o perfil, o ciclo e a conferência completa.
+
+## Conversão em andamento
 Receita e manuais convertidos. 5 testes da receita passaram. VM baixou WSL e Ubuntu oficiais sem cache após reinício. Próximo passo acompanhar instalação e conferir o atalho.
 
 ## Conversão em andamento

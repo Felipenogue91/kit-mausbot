@@ -10,6 +10,7 @@ regras:
   - Diga o que vai instalar e de onde antes de instalar. Use as permissões normais do programa atual.
   - Senha entra na tela de login. Token vai no local indicado, em privado, sem mostrar seu conteúdo no chat nem em logs.
   - Grave passo atual, passos conferidos e erros sem segredos em ~/.config/kit-mausbot/receita-estado.json, na conta comum do Ubuntu ou Mac. Antes de o Ubuntu existir use a pasta do kit no Windows e transfira o andamento ao retomar. Ao retomar, leia o estado e confira o que já foi feito antes de repetir qualquer ação.
+  - No arquivo de andamento registre rotinas e celular como booleanos. Só grave true após confirmar as rotinas pausadas no app e receber a confirmação da pessoa no celular, respectivamente.
   - Tente se_der_erro na ordem que se aplicar. Se ainda falhar, registre o ponto exato e explique em uma linha como destravar.
 
 por_programa:

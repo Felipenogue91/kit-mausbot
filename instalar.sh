@@ -57,15 +57,8 @@ if [ "$AGENDAR" = 0 ]; then
   exit 0
 fi
 
-if ! systemctl --user show-environment >/dev/null 2>&1; then
-  echo "Aviso: o systemd do usuário não respondeu; os timers ficaram escritos, mas não ligados." >&2
-  exit 0
+if "$PY" -c 'import json,pathlib,sys
+p = pathlib.Path.home()/".config/kit-mausbot/instalado.json"
+sys.exit(0 if json.loads(p.read_text())["agendamento"] else 1)'; then
+  ansible-playbook -i localhost, "$AQUI/maquina/base.yml" --tags perfil
 fi
-systemctl --user daemon-reload
-for u in "${UNIDADES[@]}"; do
-  if [ -f "$DIR_UNIDADES/$u.timer" ]; then
-    systemctl --user enable --now "$u.timer"
-  fi
-done
-echo
-systemctl --user list-timers --all --no-pager 'kit-*' || true

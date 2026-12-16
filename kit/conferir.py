@@ -19,6 +19,7 @@ def executa(*args):
 
 def conferir(maquina=False, windows=None):
     erros = []
+    binario = Path.home()/".local/bin"
 
     def item(nome, ok, acao, pessoa=False):
         if ok:
@@ -57,12 +58,25 @@ def conferir(maquina=False, windows=None):
         item("memória", executa("ai-memory", "doctor") is not None, "Confira ai-memory setup no Ubuntu.")
         item("conectores", executa(str(Path.home()/".local/bin/mcp-sync"), "--check") is not None, "Confira mcp-sync no Ubuntu.")
         item("IA", executa("openmausbot", "doctor", "--json") is not None, "Abra o MausBot e conecte a IA.", True)
+        equipe = cfg/"equipe-mausbot.yaml"
+        item("equipe", equipe.is_file() and executa("openmausbot", "team", "apply", str(equipe), "--check") is not None,
+             "Confira o plano da equipe e o resultado no app.")
+        item("TickTick", executa(str(binario/"ticktick-etapas"), "conferir") is not None,
+             "Confira a autorização e a lista de tarefas.", True)
+        try:
+            estado = json.loads((cfg/"receita-estado.json").read_text())
+        except (OSError, ValueError):
+            estado = {}
+        for etapa in ("rotinas", "celular"):
+            item(etapa, isinstance(estado, dict) and estado.get(etapa) is True,
+                 "Confirme pela tela no passo da receita e registre a confirmação.", True)
     else:
         print("depende da pessoa | IA | Abra o MausBot e conecte sua conta. Só a máquina foi avaliada.")
     return int(bool(erros))
 
 
 if __name__ == "__main__":
+    os.environ["PATH"] = str(Path.home()/".local/bin") + os.pathsep + os.environ.get("PATH", "")
     parser = argparse.ArgumentParser()
     parser.add_argument("--maquina", action="store_true")
     parser.add_argument("--windows", type=int)

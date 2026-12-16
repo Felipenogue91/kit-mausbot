@@ -103,3 +103,22 @@
         argv: [loginctl, enable-linger, "{{ usuario }}"]
         creates: "/var/lib/systemd/linger/{{ usuario }}"
       when: distribuicao_kit | default(false) | bool
+
+- name: Ativar agendamento pessoal depois de instalar o perfil
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  tags: [never, perfil]
+  vars:
+    ansible_python_interpreter: /usr/bin/python3
+  tasks:
+    - name: Recusar agendamento na conta administrativa
+      ansible.builtin.assert:
+        that: lookup('env', 'USER') != 'root'
+    - name: Aplicar o ciclo diário na conta comum
+      ansible.builtin.systemd_service:
+        name: kit-ciclo-diario.timer
+        scope: user
+        daemon_reload: true
+        enabled: true
+        state: started
