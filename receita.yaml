@@ -43,7 +43,11 @@ passos:
     precisa_de: []
     faz:
       todos: >
-        No Windows um atalho de Python ou WSL não comprova instalação. Identifique o sistema, a arquitetura, a distribuição no Linux e os programas já disponíveis:
+        No Windows rode powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\instalar.ps1 -Inventario
+        antes de instalar. Leia as colunas sistema, programa, local, versão, ação e mínimo quando houver.
+        Resuma o que fica, o que falta e o que pede confirmação. Windows ausente e opcional não exige instalação.
+        Se a ação for perguntar numa dependência obrigatória, pare para conferir a versão. Não troque versões por conta própria.
+        No Windows use o relatório para esta lista. Nos demais sistemas faça a busca local. Identifique o sistema, a arquitetura, a distribuição no Linux e os programas já disponíveis:
         Node, Python, Git, Warp, Claude Code, Codex, agy, MausBot e ai-memory. Procure o perfil e o
         estado do kit. Pergunte nome, fuso e pasta dos projetos que ainda não estiverem no perfil.
         Confirme os valores e grave perfil.toml a partir de perfil.exemplo.toml na pasta do kit.
@@ -71,13 +75,17 @@ passos:
         clicar Sim no Windows PowerShell, pressionar Enter só quando pedir reinício e confirmar
         novamente após entrar. Execute você powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\instalar.ps1 -Assistido
         na pasta extraída. A entrada assistida cria o andamento inicial se faltar. O retorno inicial só confirma que a janela foi solicitada.
-        Avise que o Ubuntu ficará ativo após o login e os prazos de inatividade valem para todo o WSL.
+        Explique que versões antigas obrigatórias pedem SIM na janela. Ofereça manter o PC acordado
+        na tomada para as tarefas continuarem. Consome mais energia. SIM aceita, Enter mantém a configuração.
+        Ao entrar, o MausBot abre uma vez. Avise que o Ubuntu ficará ativo após o login e os prazos de inatividade valem para todo o WSL.
         Use a ferramenta PowerShell mesmo sem acesso às janelas. A pessoa só confirma na tela.
         Na conferência, código 2 indica instalação em curso. Aguarde sem pedir outro reinício. Verifique o registro indicado no PROMPT.md.
         A conferência da máquina aprovada salva o andamento nos dois sistemas. Continue no Ubuntu-MausBot como maus. Copie o kit e o perfil para a pasta Linux conforme o prompt.
       mac: Use as instruções oficiais de https://brew.sh/ se necessário. Rode brew install node python git e, se escolhido, brew install --cask warp. Instale PyYAML em ambiente virtual e use esse Python nos geradores.
     depois: >
-      No Ubuntu, se a pessoa quiser o Warp, use o pacote Linux de https://www.warp.dev/download.
+      No Windows aproveite o Warp já instalado. No PowerShell do Warp use wsl.exe -d Ubuntu-MausBot -u maus --cd ~.
+      Mantenha instalar.warp = false para esse uso manual. Explique que a automação de abas requer integração Linux.
+      Não instale outro Warp no WSL por padrão. No Ubuntu nativo, se a pessoa quiser o Warp, use o pacote Linux de https://www.warp.dev/download.
       Se dispensar, ajuste instalar.warp no perfil. Confira o perfil com tomllib no Python 3.11 ou superior.
     conferir:
       - comando:

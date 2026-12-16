@@ -8,7 +8,7 @@ def simular(monkeypatch):
     monkeypatch.setattr(conferir.os, "access", lambda *args: True)
     monkeypatch.setenv("DISPLAY", ":0")
     monkeypatch.setattr(conferir.time, "time", lambda: 1000)
-    respostas = {"node": "v24.14.0", "loginctl": "yes", "dpkg-query": "install ok installed"}
+    respostas = {"node": "v24.14.0", "openmausbot": "0.1.208", "loginctl": "yes", "dpkg-query": "install ok installed"}
     monkeypatch.setattr(conferir, "executa", lambda cmd, *args: respostas.get(cmd, "ok"))
     return respostas
 
@@ -87,3 +87,13 @@ def test_app_aberto_sem_login_nao_aprova_ia(monkeypatch, tmp_path, capsys):
         respostas["openmausbot"] = invalido
         conferir.conferir(False, 1000)
         assert "depende da pessoa | IA" in capsys.readouterr().out
+
+
+def test_versoes_ubuntu(monkeypatch):
+    respostas = simular(monkeypatch)
+    respostas.update(node="v25.0.0", openmausbot="0.1.209")
+    assert conferir.conferir(True, 1000) == 0
+    respostas["node"] = "v24.13.9"
+    assert conferir.conferir(True, 1000) == 1
+    respostas.update(node="v24.14.0", openmausbot="0.1.207")
+    assert conferir.conferir(True, 1000) == 1

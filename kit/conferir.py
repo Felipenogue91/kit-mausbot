@@ -4,6 +4,7 @@ import argparse
 import json
 import os
 import platform
+import re
 import subprocess
 import time
 from pathlib import Path
@@ -39,7 +40,12 @@ def conferir(maquina=False, windows=None):
     item("usuário comum", os.getuid() != 0, "Use a conta pessoal do Ubuntu.")
     for cmd in ["node", "npm", "git", "ansible-playbook", "openmausbot"]:
         versao = executa(cmd, "--version")
-        item(cmd, versao and (cmd != "node" or versao.startswith("v24.")), reparar)
+        ok = bool(versao)
+        if cmd in ("node", "openmausbot"):
+            match = re.fullmatch(r"v?(\d+)\.(\d+)\.(\d+)", versao or "")
+            minimo = (24, 14, 0) if cmd == "node" else (0, 1, 208)
+            ok = match and tuple(map(int, match.groups())) >= minimo
+        item(cmd, ok, reparar)
     item("Python e YAML", executa("python3", "-c", "import yaml,tomllib") is not None, reparar)
     item("áudio", executa("dpkg-query", "-W", "-f=${Status}", "libasound2t64") == "install ok installed", reparar)
     item("MausBot", os.access("/opt/OpenMausBot/openmausbot", os.X_OK), reparar)
