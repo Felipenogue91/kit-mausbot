@@ -35,3 +35,6 @@ Boot 13:27:09, Ubuntu Running 2 e VM active 9292 às 13:29:13 sem abrir o Linux.
 
 ## Continuidade aprovada
 Após o login o pulso voltou às 13:27:31 UTC, antes de qualquer consulta. Mesma VM 9292 em Running 2 às 13:29:13 e 14:00:30. De 13:29:25 a 13:59:55 UTC foram 31 pulsos em 1830 s e maior intervalo 60 s. Antes desse boot, um registro isolado em 21:26:45 UTC coincidiu com a diferença de oito horas entre os relógios. Não usar esse registro para medir a retomada. Arquivos atividade.log e pulso.log na entrega.
+
+## Ansible
+Duas rodadas no WSL2, primeiro changed=8 e depois changed=0, failed=0 em ambas. Node 24.14.0, npm 11.9.0, Python 3.12.3, PyYAML 6.0.1, Git 2.43.0, Ansible Core 2.16.3, CLI e aplicativo 0.1.208. Primeira abertura falhou por falta de libasound.so.2. Adicionada libasound2t64 no playbook no Ubuntu e na branch, mesmo SHA256 a966f2ccf4f7497d2d220220743a3f050d06f542f635297ae151e77ed4c857b2. Repetindo bash lab/rodar.sh em /root. Atualizar lab.iso após desligamento.

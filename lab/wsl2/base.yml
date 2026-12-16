@@ -28,6 +28,7 @@
           - python3=3.12.3-0ubuntu2.1
           - python3-yaml=6.0.1-2build2
           - xz-utils=5.6.1+really5.4.5-1ubuntu0.4
+          - libasound2t64=1.2.11-1ubuntu0.6
     - name: Preparar cache
       ansible.builtin.file:
         path: "{{ cache }}"
