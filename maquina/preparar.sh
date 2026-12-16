@@ -14,7 +14,7 @@ extra=()
 if [[ ${2:-} == --wsl ]]; then
   [[ $usuario == maus && ${WSL_DISTRO_NAME:-} == Ubuntu-MausBot ]]
   grep -qi wsl2 /proc/sys/kernel/osrelease
-  extra=(-e distribuicao_kit=true)
+  extra=(-e distribuicao_kit=true -e "aprovadas=${3:-nenhuma}")
 else
   [[ $(id -u "$usuario") != 0 ]]
 fi

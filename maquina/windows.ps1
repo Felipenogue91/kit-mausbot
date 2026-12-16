@@ -65,5 +65,5 @@ function Criar-Atalho($arquivo,$parametros) {
     $link.WindowStyle = 7
     $link.Save()
 }
-$abrir = "-d $distro -u maus --cd ~ --exec /opt/OpenMausBot/openmausbot"
-$ligar = "-d $distro -u maus --cd ~ --exec /bin/true"
+$abrir = "-d $distro -u maus --cd ~ --exec /usr/local/bin/abrir-mausbot"
+$ligar = $abrir

@@ -1,12 +1,15 @@
 # Estado de feat/kit-wsl2 em 16/12/2026
 
 ## Fazendo agora
+Windows usado em teste. Ubuntu nativo, migração para Linux e Mac adiados. Disco restaurado após remover storage e anterior-iniciante1 autorizados. Comparação idêntica. Mídia de preparo em /tmp/usado. Conta fictícia Lab com projeto, Git e .wslconfig. Warp abriu. Inventário e consentimento, controle de versões, atalho com trava e energia implementados, sintaxe Ansible aceita. Ainda falta ensaio completo.
+
+## Anterior
 Etapa 4 encerrada, duas rodadas concluídas. Pacote final 570a70a, Sonnet 5.5 high na conta eni. Windows 11 limpo até a tela de conexão em 16min08s com reinício. Marina deu 4 respostas, 2 colagens, 5 cliques, 1 Enter e nenhum comando. Perfil conferido nos dois sistemas com Marina, America/Manaus e ~/Projetos. Máquina 0 sem reparo, completa 1 por pendências pessoais. Adiamento único preservado nas duas cópias após conferir novamente. A IA retirou um lembrete próprio já vencido. Janela de erro simulada no Windows retornou 1 e execução ativa 2. 32 testes e verificação de dados passaram.
 
 Máquina kit-wsl2 desligada com código 0. Restaram 49 GiB livres. Ponto limpo preservado. Disco de teste da segunda rodada com tarefa limitada CanalLab e mídia de ensaio. Nenhuma conta conectada ou publicação. Evidências e relatório em ~/Workspace/runs/2026-12-16-095507-kit-mausbot-wsl2/5-sonnet-ensaio.
 
 ## Próximo passo exato
-Ubuntu nativo zerado, depois mudança do Windows para Linux. Mac por último. Nenhuma nova rodada com o Sonnet nesta etapa.
+Confirmar programas na conta Lab, desligar, trocar mídia pelo kit e testar instalação, repetição, energia e reinício. Finalizar documentação e testes.
 
 ## Etapa 4, primeira rodada
 460201e separou a falha da instalação ativa e passou a salvar o avanço após a conferência. f9b2658 isolou Sonnet com um canal para Lab sem elevação. Aos 16min13s, Marina chegou à tela de conexão, 7 respostas, 2 colagens, 3 cliques e 1 Enter. Perfil correto, máquina 0 e completa 1. A repetição da conferência duplicou a pendência de login e mudou a orientação de retomada. 570a70a corrige isso, 32 testes passaram. Discos anteriores preservados exceto storage. Evidências em ~/Workspace/runs/2026-12-16-095507-kit-mausbot-wsl2/5-sonnet-ensaio/evidencias.

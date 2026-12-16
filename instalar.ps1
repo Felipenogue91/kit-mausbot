@@ -1,5 +1,7 @@
-param([switch]$Retomar, [switch]$Assistido)
+param([switch]$Retomar, [switch]$Assistido, [switch]$Inventario)
 . "$PSScriptRoot\maquina\windows.ps1"
+. "$PSScriptRoot\maquina\inventario.ps1"
+if ($Inventario) { Inventario; return }
 function Pacote($nome,$url,$hash) {
     $arquivo = "$base\$nome"
     if (Test-Path -LiteralPath "$PSScriptRoot\$nome") { $arquivo = "$PSScriptRoot\$nome" }
@@ -33,9 +35,20 @@ function Instalar {
         shutdown.exe /r /t 0
         return
     }
-    $versao = ""
-    if (Test-Path "$env:ProgramFiles\WSL\wsl.exe") { $versao = (wsl.exe --version | Out-String) -replace "\x00","" }
-    if ($versao -notmatch '(\d+\.\d+\.\d+\.\d+)' -or [version]$Matches[1] -lt [version]'3.0.5.0') {
+    $plano = @(Inventario)
+    $plano
+    $aprovadas = @('nenhuma')
+    foreach ($linha in $plano) {
+        $sistema,$nome,$local,$numero,$acao,$minimo = $linha.Split('|')
+        if ($nome -notin 'WSL','node','desktop','openmausbot' -or ($sistema -eq 'Windows' -and $nome -ne 'WSL')) { continue }
+        if ($acao -eq 'perguntar') { throw "Nao consegui confirmar a versao de $nome. Mantive a instalacao." }
+        if ($acao -eq 'atualizar') {
+            $sim = Read-Host "$nome $numero no $sistema fica abaixo do minimo $minimo do kit. Atualizar pelo pacote oficial? Digite SIM para continuar"
+            if ($sim -ne 'sim') { throw "Atualizacao de $nome cancelada." }
+            $aprovadas += $nome
+        }
+    }
+    if ($plano -match '^Windows\|WSL\|.*\|(instalar|atualizar)\|') {
         $msi = Pacote wsl.msi https://github.com/microsoft/WSL/releases/download/3.0.5/wsl.3.0.5.0.x64.msi 2313efc5873e3f8552f42e77f950fabd913c0289078fa89d2100f3421a525eaa
         $p = Start-Process msiexec.exe -ArgumentList ('/i "'+$msi+'" /qn /norestart') -PassThru -Wait
         if ($p.ExitCode) { throw "Instalador WSL retornou $($p.ExitCode). Reinicie e repita." }
@@ -51,10 +64,11 @@ function Instalar {
     } elseif (($existe.BasePath -replace '^\\\\\?\\','') -ne "$base\Linux") {
         throw "Ja existe outro $distro. Preserve a distribuicao e confira o caminho."
     }
-    wsl.exe -d $distro -u root --cd $PSScriptRoot --exec bash maquina/preparar.sh maus --wsl
+    wsl.exe -d $distro -u root --cd $PSScriptRoot --exec bash maquina/preparar.sh maus --wsl ($aprovadas -join ",")
     if ($LASTEXITCODE) { throw 'Falha no Ubuntu. Confira a ultima tarefa e repita instalar.ps1.' }
     Criar-Atalho $inicio $ligar
     Criar-Atalho $app $abrir
+    & "$PSScriptRoot\energia.ps1"
     Write-Host 'Abra Abrir MausBot na area de trabalho. Confira a maquina com conferir.ps1 -Maquina.'
 }
 if ($Assistido) {
