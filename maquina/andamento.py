@@ -21,6 +21,13 @@ def atualizar(pasta, casa):
     dados = json.loads(fonte.read_text(encoding="utf-8-sig")) if fonte.exists() else {}
     if dados.get("passo_atual") not in (None, "olhar", "prerequisitos", "mausbot") or dados.get("ia_conectada"):
         return
+    # Se a pessoa já adiou o login, preserve a orientação e a pendência originais.
+    if dados.get("passo_atual") == "mausbot" and "prerequisitos" in dados.get("passos_conferidos", []):
+        if not destino.exists():
+            salvar(destino, dados)
+        elif not origem.exists():
+            salvar(origem, dados)
+        return
     passos = dados.setdefault("passos_conferidos", [])
     if "prerequisitos" not in passos:
         passos.append("prerequisitos")

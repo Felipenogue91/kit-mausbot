@@ -1,6 +1,9 @@
 # Estado de feat/kit-wsl2 em 16/12/2026
 
 ## Fazendo agora
+Etapa 4. Rodada 1 chegou à conexão em 16min13s. 7 respostas, 3 cliques, 1 Enter, 2 colagens, nenhum comando manual. Perfil correto, conferência independente 0, completa 1. A conferência duplicou a pendência após o adiamento e trocou o texto de retomada. Corrigido e testado com 32 testes. Desligamento solicitado. Após confirmar exited, restaurar só storage e repetir com essa versão. Segunda e última rodada.
+
+## Histórico anterior
 Etapa 4, primeira rodada em andamento. Windows reiniciado e segunda autorização aceita às 20h03 UTC. Aguardar fechamento do instalador. Primeira conversa encerrada, 6 respostas, 1 colagem, 3 cliques e 1 Enter. Nova conversa via python3 lab/iniciante/sonnet.py no arquivo marina1b.jsonl da entrega. Não ajudar a máquina antes da conferência independente. No fim verificar perfil, andamento, desligar e finalizar relatório. Testes e verificação de dados passaram.
 
 ## Histórico anterior

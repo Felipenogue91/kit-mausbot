@@ -29,3 +29,16 @@ def test_falha_antes_da_espera():
     assert instalar.index("'falhou'") < instalar.index('Read-Host "Consulte')
     assert conferir.index("'falhou'") < conferir.index("exit 1") < conferir.index("exit 2")
     assert conferir.index("if ($LASTEXITCODE) { exit $LASTEXITCODE }") < conferir.index("maquina/andamento.py")
+
+
+def test_reconferencia_preserva_adiamento(tmp_path):
+    win = tmp_path / "receita-estado.json"
+    linux = tmp_path / ".config/kit-mausbot" / win.name
+    dados = dict(passo_atual="mausbot", passos_conferidos=["olhar", "prerequisitos"],
+                 ia_conectada=False, pendencias=["Login adiado"], retomar="Kit já copiado.")
+    win.write_text(json.dumps(dados))
+    atualizar(tmp_path, tmp_path)
+    assert json.loads(linux.read_text()) == dados
+    antes = win.read_bytes(), linux.read_bytes()
+    atualizar(tmp_path, tmp_path)
+    assert (win.read_bytes(), linux.read_bytes()) == antes
