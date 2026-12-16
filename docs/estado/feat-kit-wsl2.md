@@ -1,4 +1,7 @@
 ## Conversão em andamento
+Windows retomou o instalador sem intervenção e baixou o WSL. Núcleo agora compara assinaturas e avisa ao guardar edições. Testar na VM com a nova cópia após concluir a instalação.
+
+## Conversão em andamento
 Disco comparado com limpo, resultado Images are identical. Entrada instalar.ps1 e verificação conferir.ps1 prontas para ensaio. Próximo passo na VM kit-wsl2, extrair D:\kit.tar na conta Lab e iniciar instalar.ps1.
 
 ## Conversão em andamento

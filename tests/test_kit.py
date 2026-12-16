@@ -143,6 +143,18 @@ class TestInstalador(unittest.TestCase):
         self.assertEqual(sum("ticktick-diario" in c for c in cmds), 1)
         self.assertTrue(list((home / ".claude").glob("settings.json.antes-kit-*")), "guardou a versão anterior")
 
+    def test_edicao_local_guardada_com_aviso(self):
+        home, _ = self.instalar("linux")
+        regras = home / ".agents/AGENTS.md"
+        regras.write_text("minhas regras")
+        mensagem = self.rodar_instalador(home, "linux")
+        self.assertIn("sua edição local", mensagem)
+        copias = list(regras.parent.glob("AGENTS.md.antes-kit-*"))
+        self.assertEqual([p.read_text() for p in copias], ["minhas regras"])
+        self.assertIn(str(copias[0]), mensagem)
+        self.rodar_instalador(home, "linux")
+        self.assertEqual(list(regras.parent.glob("AGENTS.md.antes-kit-*")), copias)
+
     def test_mac(self):
         home, _ = self.instalar("mac")
         p = plistlib.loads((home / "Library/LaunchAgents/kit-ciclo-diario.plist").read_bytes())
@@ -151,7 +163,7 @@ class TestInstalador(unittest.TestCase):
         self.assertTrue(p["ProgramArguments"][1].endswith("ciclo_diario.py"))
         self.assertEqual([a.name for a in (home / "Library/LaunchAgents").glob("*.plist")], ["kit-ciclo-diario.plist"])
 
-    def test_windows(self):
+    def test_plano_b_windows_legado(self):
         home, _ = self.instalar("windows", vault=False)
         self.sem_campos(home)
         ns = {"t": "http://schemas.microsoft.com/windows/2004/02/mit/task"}
