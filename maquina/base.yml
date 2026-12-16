@@ -42,7 +42,12 @@
         url: "{{ item.url }}"
         dest: "{{ cache }}/{{ item.file }}"
         checksum: "{{ item.hash }}"
+        timeout: 90
         mode: '0644'
+      register: download
+      retries: 3
+      delay: 10
+      until: download is succeeded
       loop:
         - file: node.tar.xz
           url: "https://nodejs.org/dist/v24.14.0/{{ node }}.tar.xz"

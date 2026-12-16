@@ -16,7 +16,7 @@ No Ubuntu nativo a IA roda `bash instalar.sh --maquina`. Nos dois casos o Ansibl
 
 ### Seu perfil e a conferência
 
-No Ubuntu, `bash instalar.sh` lê o perfil na pasta Linux e instala as regras e ferramentas pessoais. Cada arquivo escrito pelo núcleo ganha uma assinatura em `~/.config/kit-mausbot/instalado.json`. Antes de substituir uma edição, o kit guarda o conteúdo anterior ao lado do arquivo, com final `.antes-kit-` e data, e mostra o caminho. Compare as duas versões para aproveitar o que quiser. As respostas em `conhecer.md` ficam no lugar.
+No Ubuntu, `bash instalar.sh` lê o perfil na pasta Linux e instala as regras e ferramentas pessoais. Cada arquivo escrito pelo núcleo ganha uma assinatura em `~/.config/kit-mausbot/instalado.json`. Antes de substituir uma edição, o kit guarda o conteúdo anterior ao lado do arquivo, com final `.antes-kit-` e data, e mostra o caminho. Compare as duas versões para aproveitar o que quiser. Para os arquivos gerados pelo mcp-sync, procure as cópias privadas em `~/.config/kit-mausbot/copias-mcp`. As respostas em `conhecer.md` ficam no lugar.
 
 A IA usa `conferir.ps1 -Maquina` no Windows ou `python3 kit/conferir.py --maquina` no Ubuntu nativo para conferir só a preparação. O Windows consulta a lista de distribuições ativas antes de entrar no Linux e acusa diferença acima de um minuto entre os relógios. No fim, sem essa opção, o script confere também a parte pessoal. Código diferente de zero significa que há pendências. Login, celular e confirmação das rotinas exigem as telas da pessoa.
 

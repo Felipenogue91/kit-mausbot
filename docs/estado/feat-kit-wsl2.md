@@ -1,4 +1,7 @@
 ## Conversão em andamento
+Nove testes isolados passaram. VM instalando Ansible. Quando a primeira rodada terminar, abrir o app, desligar a VM e preparar a cópia final de teste com /tmp/kit-media2.sh. No novo login usar a mídia de teste para verificar antes de abrir o Ubuntu.
+
+## Conversão em andamento
 Ubuntu importado, apt em andamento. Oito testes isolados passaram. Preparar nova mídia com tests e docs quando a VM estiver desligada para ensaiar o perfil, o ciclo e a conferência completa.
 
 ## Conversão em andamento
