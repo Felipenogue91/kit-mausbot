@@ -1,15 +1,17 @@
 # Estado de feat/kit-wsl2 em 16/12/2026
 
 ## Fazendo agora
-Etapa 2. Windows 11 restaurado do ponto limpo e instalação testada sem os scripts de lab. Primeira instalação na pasta kit da conta Lab até a tela Connect an AI to start. O instalador retomou por RunOnce. Após desligar e ligar, Ubuntu-MausBot já aparecia Running 2. O script detectou divergência de oito horas, corrigi a hora na VM para UTC. Configuração temporária mesclada, com cópia exata e segunda rodada sem mudanças. Segunda instalação na pasta atual da conta Lab, mesmo Ubuntu, changed=0 failed=0.
+Etapa 2 encerrada. VM desligada com código 0 e mídia KITLAB recriada a partir de media. Ponto limpo preservado. Windows 11 restaurado do ponto limpo e instalação testada sem os scripts de lab. Primeira instalação na pasta kit da conta Lab até a tela Connect an AI to start. O instalador retomou por RunOnce. Após desligar e ligar, Ubuntu-MausBot já aparecia Running 2. O script detectou divergência de oito horas, corrigi a hora na VM para UTC. Configuração temporária mesclada, com cópia exata e segunda rodada sem mudanças. Segunda instalação na pasta atual da conta Lab, mesmo Ubuntu, changed=0 failed=0.
 
 ## Próximo passo exato
-Login aprovado após ajuste da hora. Conferir.ps1 -Maquina deu 0, sem o comando oficial deu 1 e recuperado deu 0. 19 testes passaram, perfil e agendamento testados, edição recuperada. Corrigido falso positivo dos conectores no teste completo. VM ligada, executar D:\f.cmd para os testes finais e depois desligar. Restaurar mídia KITLAB a partir de media. Resultado parcial em /tmp/kit-relato2.md.
+Nenhum trabalho em execução. Para rever, ligar a VM pelo guia abaixo, aguardar o login e abrir Abrir MausBot na área de trabalho. A pasta final da conta Lab contém a última entrada e o verificador. No PowerShell, naquela pasta, usar powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\conferir.ps1 -Maquina antes de abrir o Ubuntu. A cópia usada no teste do perfil está em ~/kit-final na conta maus de Ubuntu-MausBot. Logs na pasta pessoal do Windows em provas.txt, pessoal.txt e final.txt.
 
 ## Decisões em aberto
 Sem login e sem publicação. O Mac e o Ubuntu nativo não foram ensaiados.
 
 ## Feito e verificado
+Após ajustar o relógio e reiniciar, a conferência da máquina deu 0, sem o comando oficial deu 1 e recuperada deu 0. A edição manual do AGENTS.md foi guardada com aviso. O agendamento repetido deu changed=0 failed=0. Corrigido falso positivo dos conectores. Após nova partida, 20 testes passaram em 1310 milissegundos e a máquina passou. Conferência completa retornou 1 por memória, conectores, IA, equipe, TickTick, rotinas e celular pendentes.
+
 Playbook, entrada Windows, verificador da máquina e da parte pessoal, cópias de segurança e receita integrados. Na VM a versão de kit é a da primeira partida. A pasta atual inclui também a etapa pessoal com Ansible, verificações adicionais e retentativas. A conta Linux de uso é maus.
 
 ## Histórico da etapa 1
