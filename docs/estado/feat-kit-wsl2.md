@@ -1,6 +1,9 @@
 # Estado de feat/kit-wsl2 em 16/12/2026
 
 ## Fazendo agora
+Etapa 7 em curso. No disco usado, WSL nat, download Windows 0.1.208 verificado, serve --local --port 18765 falhou com status 1, ai-memory 3.7.5 instalado e respondeu sem agentes. Revisão barrou --lan. Disco de teste anterior descartado por espaço, restauração de limpo em andamento. Próximo passo abrir D:\go.ps1 pela tela de kit-wsl2, conferir hora e instalar no Lab. Sem login ou relay. Entrega em ~/Workspace/runs/2026-12-16-095507-kit-mausbot-wsl2/7-comandar-windows.
+
+## Etapa 6
 Windows usado encerrado. Ubuntu nativo, migração para Linux e Mac adiados. Kit na cópia local, sem publicação. VM kit-wsl2 desligada, exited 0, 48,6 GB livres, limite de 10 GiB, tela em 127.0.0.1. Ponto limpo preservado. Para liberar espaço foram removidos storage antigo, anterior-iniciante1 e anterior-partida. Disco atual com dados fictícios, mídia de ensaio e CanalLab limitado. A mídia tem o primeiro pacote. Em Documents/KitMausBot na conta Lab estão o instalador, o inventário e a conferência revisados.
 
 Windows 11 com Warp, Git, Python e Node 22 preservados. Projeto e Git conferidos por hash. Cópia exata da configuração WSL, limite de memória de 5 GB preservado. Três execuções sem falha, 11 mudanças na primeira, uma ao atualizar Node 22 para 24.14.0 no Ubuntu com SIM, zero na repetição. Tomada 900 para 0, desfazer para 900 e novamente 0, bateria 600. Reinício até Connect an AI to start sem intervenção. Mesmo processo após duplo clique. Se minimizado, use a barra de tarefas. Warp do Windows sem login abriu a pasta pessoal de maus, comando oficial 0.1.208. Automação das abas desligada nesse modo. Versão superior do MausBot simulada. 190 testes e 36 subtestes passaram. Após revisar o guia, 46 testes principais passaram outra vez. Evidências em ~/Workspace/runs/2026-12-16-095507-kit-mausbot-wsl2/6-windows-usado.
