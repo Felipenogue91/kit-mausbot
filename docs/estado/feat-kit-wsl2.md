@@ -1,7 +1,12 @@
 # Estado de feat/kit-wsl2 em 16/12/2026
 
 ## Fazendo agora
-Etapa 4, segunda e última rodada com Sonnet 5.5 high, pacote 570a70a. Disco restaurado e comparado, Windows ligado, hora acertada. Já houve o reinício e a nova colagem. Sonnet aguarda o instalador. Três cliques, um Enter, duas colagens e três respostas até aqui. Próximo passo concluir a conversa marina2b, adiar o login e conferir a máquina, o perfil e o andamento antes e depois da conferência. Desligar e completar a entrega 5-sonnet-ensaio. Não iniciar terceira rodada.
+Etapa 4 encerrada, duas rodadas concluídas. Pacote final 570a70a, Sonnet 5.5 high na conta eni. Windows 11 limpo até a tela de conexão em 16min08s com reinício. Marina deu 4 respostas, 2 colagens, 5 cliques, 1 Enter e nenhum comando. Perfil conferido nos dois sistemas com Marina, America/Manaus e ~/Projetos. Máquina 0 sem reparo, completa 1 por pendências pessoais. Adiamento único preservado nas duas cópias após conferir novamente. A IA retirou um lembrete próprio já vencido. Janela de erro simulada no Windows retornou 1 e execução ativa 2. 32 testes e verificação de dados passaram.
+
+Máquina kit-wsl2 desligada com código 0. Restaram 49 GiB livres. Ponto limpo preservado. Disco de teste da segunda rodada com tarefa limitada CanalLab e mídia de ensaio. Nenhuma conta conectada ou publicação. Evidências e relatório em ~/Workspace/runs/2026-12-16-095507-kit-mausbot-wsl2/5-sonnet-ensaio.
+
+## Próximo passo exato
+Ubuntu nativo zerado, depois mudança do Windows para Linux. Mac por último. Nenhuma nova rodada com o Sonnet nesta etapa.
 
 ## Etapa 4, primeira rodada
 460201e separou a falha da instalação ativa e passou a salvar o avanço após a conferência. f9b2658 isolou Sonnet com um canal para Lab sem elevação. Aos 16min13s, Marina chegou à tela de conexão, 7 respostas, 2 colagens, 3 cliques e 1 Enter. Perfil correto, máquina 0 e completa 1. A repetição da conferência duplicou a pendência de login e mudou a orientação de retomada. 570a70a corrige isso, 32 testes passaram. Discos anteriores preservados exceto storage. Evidências em ~/Workspace/runs/2026-12-16-095507-kit-mausbot-wsl2/5-sonnet-ensaio/evidencias.
