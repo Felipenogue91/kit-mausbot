@@ -27,3 +27,6 @@ Para descartar, com a VM desligada, usar docker rm kit-wsl2 e remover somente a 
 
 ## Configuração que iniciou o WSL
 Com VMX=Y, o padrão hv_passthrough travou no boot após ativar VirtualMachinePlatform. Resolvido aqui com HV=N e CPU_FLAGS=hypervisor=off. QEMU alertou sobre a combinação com +hypervisor implícito. Preservar esta versão do contêiner. WSL 3.0.5.0, Windows 11 Pro 10.0.26200.8037, uname 6.18.58.1-microsoft-standard-WSL2. O Windows local marcou -08 com hora de parede igual à UTC do PC durante o primeiro pulso. Comparar hora UTC do Linux com UTC do hospedeiro.
+
+## Controle sem ajustes
+Às 13:24:04, Ubuntu Stopped 2. Registros 13:22:21 e 13:24:23 UTC, o segundo após consulta dentro da distro. Após boot das 13:24:43, Ubuntu Stopped 2 às 13:26:24. Aplicado C:\lab\a.cmd adjust às 13:26:47 e reiniciado Windows às 13:27. Aguardar login e pelo menos 30 minutos sem abrir a distro antes de read. O comando status usa só a listagem do Windows. Evidência em docker logs kit-wsl2 e C:\lab\report.txt.
