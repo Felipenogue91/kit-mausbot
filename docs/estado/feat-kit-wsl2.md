@@ -1,22 +1,26 @@
 # Estado de feat/kit-wsl2 em 16/12/2026
 
 ## Fazendo agora
-Ensaio isolado. Windows 11 em instalação. Ainda sem ponto limpo.
+Windows 11 abriu na conta local Lab. Ponto limpo salvo antes de WSL e kit. Testando a segunda inicialização com mídia KITLAB.
 
 ## Próximo passo exato
-Ver docker logs kit-wsl2 e a tela em http://127.0.0.1:18006. Confirmar a área de trabalho, desligar pelo menu Iniciar e salvar storage inteiro com a VM parada antes de instalar WSL. Depois medir o serviço sem ajustes e com ajustes, reiniciar, repetir o playbook e testar a interface.
+Abrir a mídia KITLAB e executar go.cmd como administrador da VM. Após reiniciar, C:\lab\a.cmd ubuntu, depois pulse, status, read, adjust, status, read e base. Usar status antes de read, que acorda a distro. Registrar horários externos. Conferir retorno no login e interface.
 
 ## Decisões em aberto
 Aguardar evidência antes de converter o kit.
 
 ## Feito e verificado
-Intel VT-x, virtualização aninhada Y, Docker 29.1.3, porta livre. VM criada em ~/VMs/kit-mausbot com 8 GiB e limite de 10 GiB, 4 CPUs, disco qcow2 esparso de 64 GB. Parar antes de restarem 40 GB livres.
+Intel VT-x, nested Y, Docker 29.1.3. VM com 8 GiB e limite de 10 GiB, 4 CPUs, disco qcow2 esparso de 64 GB. Parar antes de restarem 40 GB livres. Ubuntu 24.04.5 x64, WSL 3.0.5 e pacotes oficiais do MausBot conferidos por hash. Sintaxe de base.yml aceita e proteção barrou o Linux hospedeiro. Serviço verificado sem ativação. conferir.py passou em cinco casos sintéticos. Ponto limpo verificado com qemu-img check e compare. Manter serial padrão para o dockur detectar o boot.
 
 ## Operação
-Na pasta ~/VMs/kit-mausbot, usar docker start kit-wsl2 para ligar e desligar pelo Windows. Conferir docker inspect -f '{{.State.Status}}' kit-wsl2 antes de mexer nos discos. Para descartar, com a VM desligada, docker rm kit-wsl2 e remover somente a pasta exclusiva da VM, inclusive o ponto limpo se também quiser perdê-lo.
-
-## Material preparado
-lab/wsl2 contém base.yml, serviço de pulso, scripts Linux, ajuste.wslconfig e atalho de login. Sintaxe do playbook aceita. A proteção barrou o Linux hospedeiro antes de instalar (changed=0, failed=1 esperado só neste teste negativo). Unidade verificada sem ativação. Mídias WSL 3.0.5 e Ubuntu 24.04.5 x64 em media com SHA256 conferido. Falta executar no convidado.
-
-## Instalação em andamento
-Tela do instalador em 84%. Mídia lab.iso na pasta da VM pronta, ainda desconectada. O pacote Debian oficial e a CLI bateram com os hashes. lab/wsl2/conferir.py passou em cinco casos sintéticos, inclusive falhas no começo e no fim. Medir por pelo menos 1800 s com no mínimo 30 registros e no máximo 75 s entre registros, incluindo as bordas. Usar duas marcas de tempo externas ao arquivo.
+Na pasta ~/VMs/kit-mausbot, com 18006 livre, docker start kit-wsl2. Abrir http://127.0.0.1:18006 e desligar pelo menu Iniciar. Confirmar exited com docker inspect -f '{{.State.Status}}' kit-wsl2 antes de mexer nos discos. Para voltar ao início, com pelo menos 55 GiB livres e VM parada, preservar o disco atual e restaurar a cópia protegida com os comandos abaixo. Manter lab.iso na pasta.
+```bash
+cd ~/VMs/kit-mausbot
+test "$(docker inspect -f '{{.State.Status}}' kit-wsl2)" = exited &&
+  mv storage "anterior-$(date +%s)" &&
+  mkdir storage &&
+  cp --sparse=always limpo/* storage/ &&
+  chmod u+w storage/* &&
+  qemu-img compare limpo/data.qcow2 storage/data.qcow2
+```
+Para descartar, com a VM desligada, usar docker rm kit-wsl2 e remover somente a pasta exclusiva ~/VMs/kit-mausbot, inclusive o ponto limpo se também quiser perdê-lo.
