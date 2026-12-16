@@ -56,7 +56,13 @@ def conferir(maquina=False, windows=None):
         if registro.get("agendamento"):
             item("ciclo diário", executa("systemctl", "--user", "is-active", "kit-ciclo-diario.timer") == "active", "Confira o agendamento do usuário.")
         item("memória", executa("ai-memory", "doctor") is not None, "Confira ai-memory setup no Ubuntu.")
-        item("conectores", executa(str(Path.home()/".local/bin/mcp-sync"), "--check") is not None, "Confira mcp-sync no Ubuntu.")
+        try:
+            fonte = json.loads((Path.home()/".agents/mcp/global.json").read_text())
+            memoria = bool(fonte["mcpServers"]["ai-memory"])
+        except (OSError, ValueError, KeyError, TypeError):
+            memoria = False
+        alinhado = executa(str(binario/"mcp-sync"), "--check") is not None
+        item("conectores", memoria and alinhado, "Confira ai-memory na fonte compartilhada e rode mcp-sync no Ubuntu.")
         item("IA", executa("openmausbot", "doctor", "--json") is not None, "Abra o MausBot e conecte a IA.", True)
         equipe = cfg/"equipe-mausbot.yaml"
         item("equipe", equipe.is_file() and executa("openmausbot", "team", "apply", str(equipe), "--check") is not None,

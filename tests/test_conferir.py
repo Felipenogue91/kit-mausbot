@@ -36,6 +36,7 @@ def test_maquina_nao_aprova_instalacao_pessoal(monkeypatch, tmp_path, capsys):
     saida = capsys.readouterr().out
     assert "depende da pessoa | IA" in saida
     assert "falta | arquivos do kit" in saida
+    assert "falta | conectores" in saida
     assert "depende da pessoa | celular" in saida
 
 
@@ -55,3 +56,15 @@ def test_copia_privada_conectores(tmp_path, monkeypatch, capsys):
     assert copias[0].stat().st_mode & 0o077 == 0
     assert str(copias[0]) in capsys.readouterr().err
     assert destino.read_text() == "novo"
+
+
+def test_sync_sem_fonte_nao_passa(tmp_path, monkeypatch):
+    import subprocess
+    import sys
+    from pathlib import Path
+
+    monkeypatch.setenv("HOME", str(tmp_path))
+    sync = Path(__file__).resolve().parents[1]/"kit/bin/mcp-sync"
+    r = subprocess.run([sys.executable, str(sync), "--check"], text=True, capture_output=True)
+    assert r.returncode == 1
+    assert "fonte global vazia" in r.stdout

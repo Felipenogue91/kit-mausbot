@@ -4,7 +4,7 @@
 Etapa 2. Windows 11 restaurado do ponto limpo e instalação testada sem os scripts de lab. Primeira instalação na pasta kit da conta Lab até a tela Connect an AI to start. O instalador retomou por RunOnce. Após desligar e ligar, Ubuntu-MausBot já aparecia Running 2. O script detectou divergência de oito horas, corrigi a hora na VM para UTC. Configuração temporária mesclada, com cópia exata e segunda rodada sem mudanças. Segunda instalação na pasta atual da conta Lab, mesmo Ubuntu, changed=0 failed=0.
 
 ## Próximo passo exato
-Windows reiniciado após ajuste do relógio. Sem entrar no Linux, executar D:\test.cmd, conferir e registrar retorno antes, durante e depois da retirada do comando oficial. Executar D:\p.cmd para pytest e teste pessoal com perfil fictício. Desligar e restaurar mídia KITLAB a partir de media. Resultado parcial em /tmp/kit-relato2.md.
+Login aprovado após ajuste da hora. Conferir.ps1 -Maquina deu 0, sem o comando oficial deu 1 e recuperado deu 0. 19 testes passaram, perfil e agendamento testados, edição recuperada. Corrigido falso positivo dos conectores no teste completo. VM ligada, executar D:\f.cmd para os testes finais e depois desligar. Restaurar mídia KITLAB a partir de media. Resultado parcial em /tmp/kit-relato2.md.
 
 ## Decisões em aberto
 Sem login e sem publicação. O Mac e o Ubuntu nativo não foram ensaiados.
