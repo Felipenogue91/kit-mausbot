@@ -1,7 +1,7 @@
 # Perfil do kit MausBot.
 # Copie este arquivo para perfil.toml (na mesma pasta) e troque os valores de exemplo pelos seus.
 # Texto vai entre aspas. Linhas que começam com # são comentários e podem ficar.
-# "~" quer dizer a sua pasta pessoal (no Windows, C:\Users\<você>).
+# "~" quer dizer a sua pasta pessoal (no Windows, a pasta pessoal dentro do Ubuntu).
 
 [dono]
 nome = "Ana"                         # como os bots vão chamar você

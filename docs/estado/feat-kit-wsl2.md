@@ -1,4 +1,7 @@
 ## Conversão em andamento
+Receita e manuais convertidos. 5 testes da receita passaram. VM baixou WSL e Ubuntu oficiais sem cache após reinício. Próximo passo acompanhar instalação e conferir o atalho.
+
+## Conversão em andamento
 Windows retomou o instalador sem intervenção e baixou o WSL. Núcleo agora compara assinaturas e avisa ao guardar edições. Testar na VM com a nova cópia após concluir a instalação.
 
 ## Conversão em andamento

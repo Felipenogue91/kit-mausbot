@@ -84,3 +84,14 @@ def test_prompt_unico_e_orientacoes_por_programa(receita):
     assert (RAIZ / "PROMPT.md").read_text(encoding="utf-8").count(campo) == 1
     for caminho in ("receita.yaml", "LEIA-ME.md", "docs/ANDAMENTO.md", "docs/COMO-FUNCIONA.md"):
         assert campo not in (RAIZ / caminho).read_text(encoding="utf-8"), caminho
+
+
+def test_windows_usa_ubuntu(receita):
+    passos = {p["id"]: p for p in receita["passos"]}
+    assert "instalar.ps1" in str(passos["prerequisitos"]["faz"]["windows"])
+    assert "--maquina" in str(passos["prerequisitos"]["faz"]["linux"])
+    for etapa in ("kit", "ai-memory"):
+        comandos = passos[etapa]["faz"]
+        assert comandos["windows"] == comandos["linux"]
+    assert "conferir.ps1" in str(passos["conferencia"]["conferir"])
+    assert "winget" not in str(receita)

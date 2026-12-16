@@ -1,35 +1,22 @@
 # Kit MausBot
 
-Instale uma IA de terminal e cole o [PROMPT.md](PROMPT.md) na conversa com ela. Esse é o começo da instalação no Linux, no Mac e no Windows.
+Abra o app de IA que você usa para trabalhar com arquivos no computador. Cole o texto inteiro de [PROMPT.md](PROMPT.md). Se o app perguntar onde está o kit, indique a pasta que você extraiu. Deixe essa pasta no lugar até terminar.
 
-| Seu computador | Como abrir |
-|---|---|
-| Linux | Abra o Terminal, siga o guia de instalação de uma das IAs abaixo e abra a IA na sua pasta pessoal. |
-| Mac | Abra o app Terminal, siga o guia de instalação de uma das IAs abaixo e abra a IA na sua pasta pessoal. |
-| Windows | Abra o PowerShell, siga as instruções para Windows de uma das IAs abaixo e abra a IA na sua pasta pessoal. |
+Se ainda precisa escolher uma IA, veja [Claude Code](https://code.claude.com/docs/en/quickstart), [Codex](https://learn.chatgpt.com/docs/codex/cli) ou [agy](https://antigravity.google/docs/cli/tutorial). Basta uma com acesso aos comandos do computador.
 
-Escolha só uma. Para abrir, digite `claude`, `codex` ou `agy` no terminal. Entre na sua conta quando a IA pedir. [Claude Code](https://code.claude.com/docs/en/quickstart) · [Codex](https://learn.chatgpt.com/docs/codex/cli) · [Antigravity CLI (agy)](https://antigravity.google/docs/cli/tutorial)
+## No Windows 11
 
-## O que você vai fazer
+Use um computador de 64 bits com processador Intel ou AMD, virtualização ligada, internet, permissão de administrador e pelo menos 8 GB livres. O Windows vai abrir um espaço Linux chamado **Ubuntu-MausBot**. O MausBot e a IA dele ficam juntos ali. Seu Ubuntu anterior fica separado.
 
-- Copie o texto inteiro do [PROMPT.md](PROMPT.md) e cole na IA que você acabou de abrir.
-- Diga seu nome, seu fuso e a pasta dos seus projetos. A IA baixa o kit, segue a [receita de instalação](receita.yaml) e mostra o que conferiu.
-- Quando ela pedir sua parte, faça o que está na tela e diga “pronto”. Isso acontece ao abrir o MausBot, autorizar o terminal, entrar nas suas contas e parear o celular. Senhas vão na tela de login do serviço.
-- No fim, abra o MausBot e converse com **{{NOME_DO_CHEFE}}**. O chefe chega com nome e foto de fábrica, começa a te conhecer e pede seu ok antes de ligar as rotinas. Você pode trocar o nome e a foto.
+1. Diga seu nome, fuso horário e onde quer guardar os projetos. A IA prepara os arquivos e inicia a instalação.
+2. Salve seu trabalho. Aprove a janela do Windows se aparecer. Quando o instalador pedir, pressione Enter para reiniciar e entre na mesma conta. Aguarde o fim da instalação. Se a conversa fechar, cole o mesmo texto de novo.
+3. Abra **Abrir MausBot** na área de trabalho. Em **Connect an AI**, escolha sua IA e entre na conta na tela oficial. Nunca cole senha na conversa.
+4. A IA guia a conexão do TickTick, a criação da equipe e o celular. Confira o resumo final antes de usar as rotinas. Seu chefe pede permissão para ligá-las.
 
-Se a conversa cair, abra outra e cole o mesmo prompt. A IA lê o arquivo de andamento da instalação e confere de onde pode continuar.
+O Ubuntu inicia quando você entra no Windows. O ajuste de inatividade afeta todo o ambiente Linux do Windows e pode manter memória ocupada. A janela do MausBot abre pelo atalho.
 
-## O que fica pronto
+## Outros computadores
 
-Você ganha uma equipe de bots no MausBot, um chefe que organiza o dia com você, memória compartilhada entre as IAs de terminal e integração com o TickTick. As sessões de trabalho abrem no Warp. No celular, você acompanha as tarefas no TickTick e fala com o chefe pelo app do MausBot.
+No Ubuntu 24.04 de 64 bits, cole o mesmo texto. A IA usa a mesma lista de instalação, sem a camada do Windows. O Mac mantém o instalador antigo, ainda sem teste. Instalar diretamente no Windows é o plano B legado e exige a versão anterior do kit.
 
-Veja o [manual do sistema](docs/COMO-FUNCIONA.md) para entender as rotinas, as sessões e a memória. O [andamento](docs/ANDAMENTO.md) registra o que já foi feito e o que falta validar.
-
-## Apêndice · caminho manual da v2
-
-Estes eram os passos para quem baixava a **versão 2** e instalava por conta própria. Use os arquivos da v2 se precisar repetir esse caminho.
-
-1. Copie `perfil.exemplo.toml` para `perfil.toml` e preencha nome, fuso, frentes e pasta dos projetos.
-2. Na pasta do kit, rode `./instalar.sh` no Linux, `./instalar-mac.sh` no Mac ou `powershell -ExecutionPolicy Bypass -File .\instalar.ps1` no Windows.
-3. No bot padrão do MausBot, cole os quatro textos da pasta `prompts/` daquela versão, um de cada vez. Eles preenchiam o perfil, montavam a equipe, criavam as rotinas e ligavam as contas.
-4. Confira com `kit-status` e veja se o briefing chega no horário combinado no dia seguinte.
+Se algo parar, cole o texto novamente e indique a mesma pasta. A IA confere o que falta. Veja [como funciona](docs/COMO-FUNCIONA.md) para entender o que é instalado e como recuperar edições.

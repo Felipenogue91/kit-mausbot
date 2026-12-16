@@ -4,7 +4,21 @@ Você conversa com **{{NOME_DO_CHEFE}}** no MausBot. Ele resolve o pedido, chama
 
 ## Como o kit é instalado
 
-Você cola um texto na sua IA de terminal. Ela baixa o kit, lê a [receita](../receita.yaml) e segue os 12 passos. A receita diz quem faz cada passo, o que fazer, como conferir e o que tentar se der erro. Se a instalação parar, a IA guarda o ponto onde parou e confere o que já ficou pronto quando você voltar.
+Você cola o [texto de instalação](../PROMPT.md) no app de IA que consegue executar comandos no computador. Ela baixa o kit, lê a [receita](../receita.yaml) e segue os 12 passos. A receita diz quem faz cada passo, o que fazer, como conferir e o que tentar se der erro. Se a instalação parar, a IA guarda o ponto onde parou e confere o que já ficou pronto quando você voltar.
+
+### O que acontece por trás das telas
+
+No Windows 11 x64, a IA inicia `instalar.ps1` no PowerShell. Ele confere o computador, prepara os recursos de virtualização e registra a continuação para o próximo login. Entre com a mesma conta de administrador. A pasta extraída precisa continuar disponível. Se a continuação não aparecer, a IA pode repetir o comando na mesma pasta e consultar `%LOCALAPPDATA%\KitMausBotWSL\instalacao.txt`.
+
+O WSL2 é o recurso que roda Linux dentro do Windows. O instalador usa o pacote da Microsoft e a imagem oficial do Ubuntu 24.04 x64, verificando os downloads antes de instalar. Cria uma distribuição separada, Ubuntu-MausBot. Se outra já usa esse nome em outro caminho, para. No arquivo pessoal `.wslconfig`, ajusta apenas `instanceIdleTimeout` em general e `vmIdleTimeout` em wsl2 para -1. Isso mantém o Linux ativo e vale para outras distribuições também. Se precisar voltar, recupere os valores da cópia indicada pelo aviso e reinicie. O atalho Iniciar Ubuntu MausBot na pasta Inicializar chama o Linux ao entrar no Windows. Abrir MausBot na área de trabalho abre a janela.
+
+No Ubuntu nativo a IA roda `bash instalar.sh --maquina`. Nos dois casos o Ansible segue a mesma lista, [maquina/base.yml](../maquina/base.yml), para instalar dependências, áudio, Node, o comando e a interface do MausBot. A preparação usa permissão administrativa. No Windows, o restante roda no Ubuntu como **maus**. A IA que conduz o processo pode continuar no Windows e enviar comandos para essa conta. No Mac, a instalação antiga com `bash instalar-mac.sh` continua sem teste.
+
+### Seu perfil e a conferência
+
+No Ubuntu, `bash instalar.sh` lê o perfil na pasta Linux e instala as regras e ferramentas pessoais. Cada arquivo escrito pelo núcleo ganha uma assinatura em `~/.config/kit-mausbot/instalado.json`. Antes de substituir uma edição, o kit guarda o conteúdo anterior ao lado do arquivo, com final `.antes-kit-` e data, e mostra o caminho. Compare as duas versões para aproveitar o que quiser. As respostas em `conhecer.md` ficam no lugar.
+
+A IA usa `conferir.ps1 -Maquina` no Windows ou `python3 kit/conferir.py --maquina` no Ubuntu nativo para conferir só a preparação. O Windows consulta a lista de distribuições ativas antes de entrar no Linux e acusa diferença acima de um minuto entre os relógios. No fim, sem essa opção, o script confere também a parte pessoal. Código diferente de zero significa que há pendências. Login, celular e confirmação das rotinas exigem as telas da pessoa.
 
 Você usa o [MausBot oficial](https://www.openmausbot.com/download). Na primeira autorização do terminal, compare o código que aparece nele com o do app e permita no app. A IA usa a CLI oficial, o comando `openmausbot`, para conferir a conexão e montar a equipe. Ela primeiro te mostra o plano, depois aplica e confere se o app ficou como previsto. Se esse caminho falhar, a opção **+ → Import…** do app permite importar a equipe e conferir os ajustes de cada bot pela tela.
 
