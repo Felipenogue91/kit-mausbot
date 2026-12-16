@@ -1,23 +1,17 @@
 # Estado de feat/kit-wsl2 em 16/12/2026
 
 ## Fazendo agora
-Etapa 4. Rodada 1 chegou à conexão em 16min13s. 7 respostas, 3 cliques, 1 Enter, 2 colagens, nenhum comando manual. Perfil correto, conferência independente 0, completa 1. A conferência duplicou a pendência após o adiamento e trocou o texto de retomada. Corrigido e testado com 32 testes. Desligamento solicitado. Após confirmar exited, restaurar só storage e repetir com essa versão. Segunda e última rodada.
+Etapa 4, segunda e última rodada com Sonnet 5.5 high, pacote 570a70a. Disco restaurado e comparado, Windows ligado, hora acertada. Já houve o reinício e a nova colagem. Sonnet aguarda o instalador. Três cliques, um Enter, duas colagens e três respostas até aqui. Próximo passo concluir a conversa marina2b, adiar o login e conferir a máquina, o perfil e o andamento antes e depois da conferência. Desligar e completar a entrega 5-sonnet-ensaio. Não iniciar terceira rodada.
 
-## Histórico anterior
-Etapa 4, primeira rodada em andamento. Windows reiniciado e segunda autorização aceita às 20h03 UTC. Aguardar fechamento do instalador. Primeira conversa encerrada, 6 respostas, 1 colagem, 3 cliques e 1 Enter. Nova conversa via python3 lab/iniciante/sonnet.py no arquivo marina1b.jsonl da entrega. Não ajudar a máquina antes da conferência independente. No fim verificar perfil, andamento, desligar e finalizar relatório. Testes e verificação de dados passaram.
+## Etapa 4, primeira rodada
+460201e separou a falha da instalação ativa e passou a salvar o avanço após a conferência. f9b2658 isolou Sonnet com um canal para Lab sem elevação. Aos 16min13s, Marina chegou à tela de conexão, 7 respostas, 2 colagens, 3 cliques e 1 Enter. Perfil correto, máquina 0 e completa 1. A repetição da conferência duplicou a pendência de login e mudou a orientação de retomada. 570a70a corrige isso, 32 testes passaram. Discos anteriores preservados exceto storage. Evidências em ~/Workspace/runs/2026-12-16-095507-kit-mausbot-wsl2/5-sonnet-ensaio/evidencias.
 
-## Histórico anterior
-Etapa 4. Pacote 460201e em Downloads, disco comparado, Windows ligado com hora corrigida após reinício. Controle Sonnet 5.5 high passou com uma ferramenta, plugins internos, Lab sem elevação. Próximo passo iniciar a primeira conversa via lab/iniciante/sonnet.py com arquivo novo em 5-sonnet-ensaio/evidencias, autorizar cada chamada revisada com s. Após reinício abrir outra conversa. Desligar ao final.
-
-## Histórico anterior
-Etapa 4. Corrigidos aviso da janela de falha e avanço ao login com transferência para o Ubuntu. 31 testes passaram. Próximo passo é validar PowerShell isolado com Sonnet 5.5 high, conta eni, antes da rodada de Marina. Disco storage substituído pela cópia de limpo. Conferir comparação na entrega 5-sonnet-ensaio.
-
-## Histórico anterior
+## Encerramento da etapa 3
 Etapa 3 encerrada com quatro rodadas. Sem aprovação da versão final no Windows limpo. Na quarta, pacote 4152ce2, o Luna medium guiou Ana até a tela de conexão sem pedir comandos manuais. Após o 404 do Ubuntu, o próprio Luna repetiu o instalador na mesma máquina. Depois da pausa, a mesma conversa recebeu o adiamento do login. Conferência completa 1, máquina 0 antes de reparo. O perfil já tinha a pasta pedida, apesar de o Luna dizer o contrário. A pendência de login ficou no registro inicial do Windows. O Luna não atualizou a etapa nem transferiu o andamento ao Ubuntu.
 
 O servidor não encontrou arquivos de Python e depois a mesma versão foi instalada. A correção posterior atualiza a lista em cada tentativa e repete uma vez após 30 segundos em caso de 404. Quatro casos simulados no Ansible local passaram. Não foi testada em nova instalação. O contêiner kit-wsl2 está desligado com código 0. Ponto limpo preservado e 51 GiB livres. O disco de teste atual tem a tarefa CanalLab da conta Lab e a mídia do quarto ensaio. A tarefa requer a mídia e só funciona com o receptor temporário do laboratório. Nada em execução.
 
-## Próximo passo exato
+## Plano ao fim da etapa 3
 Não iniciar quinta rodada com Luna. A próxima etapa combinada é repetir com Sonnet 5.5, depois Ubuntu nativo zerado e mudança de Windows para Linux. Consultar a entrega da etapa 3 antes de preparar nova mídia. A cópia da etapa 2 foi guardada em anterior-iniciante1. Atenção ao limite de espaço antes de restaurar. Não mexer em limpo.
 
 ## Histórico da etapa 3
