@@ -62,6 +62,11 @@ function Criar-Atalho($arquivo,$parametros) {
     }
     $link.TargetPath = $exe
     $link.Arguments = $parametros
+    if ($arquivo -eq $app) {
+        $link.IconLocation = if ($exe -eq "$env:WINDIR\System32\wsl.exe") { "$exe,0" } else {
+            "$env:LOCALAPPDATA\Programs\openmausbot\OpenMausBot.exe,0"
+        }
+    }
     $link.WindowStyle = 7
     $link.Save()
 }

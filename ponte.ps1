@@ -3,6 +3,7 @@ param(
     [ValidateSet('Instalar','Abrir','Parear','Conferir','Desfazer')][string]$Acao,
     [ValidatePattern('^[A-Za-z0-9_-]+$')][string]$Pasta
 )
+$Acao = [Globalization.CultureInfo]::InvariantCulture.TextInfo.ToTitleCase($Acao.ToLowerInvariant())
 . "$PSScriptRoot\maquina\windows.ps1"
 $exe = "$env:LOCALAPPDATA\Programs\openmausbot\OpenMausBot.exe"
 $diretorio = "$base\ponte"
@@ -66,6 +67,9 @@ try {
     $janelas = @(Get-Process OpenMausBot -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq $exe -and $_.MainWindowHandle -ne 0 })
     if ($Acao -eq 'Conferir') {
         if ($janelas.Count -ne 1) { throw 'Confira a janela do MausBot no Windows.' }
+        if ($janelas[0].MainWindowTitle -notlike '*127.0.0.1:18765*') {
+            throw 'Selecione Ubuntu-MausBot no Windows e confira de novo.'
+        }
         Write-Output "ok | uma janela Windows | $($janelas[0].MainWindowTitle)"
     } elseif (!$janelas.Count) { Start-Process $exe }
 } finally {

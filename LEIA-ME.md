@@ -10,7 +10,7 @@ Use um computador de 64 bits com processador Intel ou AMD, virtualização ligad
 
 1. Diga seu nome, fuso horário e onde quer guardar os projetos. A IA prepara os arquivos e inicia a instalação.
 2. Salve seu trabalho. Aprove a janela do Windows se aparecer. Quando o instalador pedir, pressione Enter para reiniciar e entre na mesma conta. Aguarde o fim da instalação. Se a conversa fechar, cole o mesmo texto de novo.
-3. Abra **Abrir MausBot** na área de trabalho. Em **Connect an AI**, escolha sua IA e entre na conta na tela oficial. Nunca cole senha na conversa.
+3. Para controlar aplicativos do Windows, peça à IA para preparar a [ponte local](docs/Windows-controle.md). Você escolhe se empresta a tela. Abra **Abrir MausBot** na área de trabalho e, com a ponte, selecione **Ubuntu-MausBot**. Em **Connect an AI**, escolha sua IA e entre na conta na tela oficial. Nunca cole senha na conversa.
 4. A IA guia a conexão do TickTick, a criação da equipe e o celular. Confira o resumo final antes de usar as rotinas. Seu chefe pede permissão para ligá-las.
 
 O Ubuntu inicia quando você entra no Windows. O ajuste de inatividade afeta todo o ambiente Linux do Windows e pode manter memória ocupada. O MausBot abre ao entrar. O atalho usa a mesma janela. Para desligar a abertura automática, desative Iniciar Ubuntu MausBot em Configurações → Aplicativos → Inicialização. A opção de ficar acordado na tomada só muda com SIM. [Veja como desfazer e usar o Warp do Windows](docs/COMO-FUNCIONA.md#windows-em-uso).

@@ -108,7 +108,15 @@ passos:
     faz:
       linux: Abra /opt/OpenMausBot/openmausbot no Ubuntu como usuário comum.
       mac: Mostre https://www.openmausbot.com/download e indique o .dmg da arquitetura detectada. Abra o aplicativo.
-      windows: Abra o atalho Abrir MausBot na área de trabalho do Windows. Aguarde a tela de conexão. Se a pessoa escolher ChatGPT, o botão é Set up ChatGPT.
+      windows: >
+        Ofereça a ponte local para controlar o Windows antes de criar bots. Se aceita, siga docs/Windows-controle.md,
+        execute powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\ponte.ps1 Instalar na pasta do kit sem elevação.
+        O servidor usa uma pasta nova, preservando o aplicativo anterior sem migrar dados. Se já há equipe, explique antes.
+        No cliente Windows use Set up later, Ctrl + vírgula, Advanced mode, This app, Connect to another computer.
+        Se faltar vínculo, abra Parear em terminal separado conforme o guia. A pessoa cola o link privado no aplicativo.
+        Deixe a escolha de emprestar a tela com ela. Confira a aba Ubuntu-MausBot e repita conferir.ps1 -Maquina.
+        Com a ponte, use export OMB_PORT=18765 antes dos comandos openmausbot em toda nova sessão do Ubuntu.
+        Sem a ponte, mantenha a janela Linux. Para reabrir, use Abrir MausBot. Para ChatGPT, escolha Set up ChatGPT.
     conferir:
       - acao: Em Connect an AI, instale a integração escolhida dentro do MausBot e aguarde a pessoa entrar na conta.
         espera: Pelo menos uma IA conectada no aplicativo.
@@ -125,7 +133,7 @@ passos:
     faz:
       todos: >
         No Mac, se faltar, rode npm install -g openmausbot. No Ubuntu repita a preparação se faltar. Rode openmausbot doctor
-        para ver se já está conectado. Se precisar conectar, rode openmausbot login. A pessoa
+        para ver se já está conectado. Na ponte, confirme Ubuntu-MausBot com openmausbot whoami na porta 18765. O servidor próprio já reconhece o dono local. No aplicativo sem ponte, se precisar conectar, rode openmausbot login. A pessoa
         compara o código do terminal com o cartão no MausBot e permite no app se for o mesmo.
     conferir:
       - comando: openmausbot doctor --json
@@ -295,7 +303,9 @@ passos:
     faz:
       todos: >
         A pessoa baixa TickTick e MausBot pela loja oficial e entra na mesma conta do TickTick.
-        No computador, abra MausBot → Settings → Devices → Add a device → Phone. A pessoa
+        Na ponte Windows, consulte docs/Windows-controle.md para o Relay do servidor. O acesso externo
+        depende de autorização e conta. Não pareie o telefone com a aba This computer por engano.
+        Sem a ponte, no computador, abra MausBot → Settings → Devices → Add a device → Phone. A pessoa
         escaneia o QR com o app do celular. Se quiser usar fora de casa, consulte as opções
         oficiais do app e explique qualquer custo antes de a pessoa decidir.
     conferir:
