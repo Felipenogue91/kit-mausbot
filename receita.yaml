@@ -47,7 +47,8 @@ passos:
         estado do kit. Pergunte nome, fuso e pasta dos projetos que ainda não estiverem no perfil.
         Confirme os valores e grave perfil.toml a partir de perfil.exemplo.toml na pasta do kit.
         Preserve os dados existentes. Use o nome padrão em [chefe].nome e a foto em [chefe].foto
-        do perfil de exemplo. Nas boas-vindas, a pessoa pode trocar os dois.
+        do perfil de exemplo. No Windows leia e grave em UTF-8 sem BOM. Explique que o Warp é um
+        terminal opcional antes de perguntar se a pessoa quer usá-lo. Nas boas-vindas, a pessoa pode trocar os dois.
     conferir:
       - acao: Reabra o perfil e confira os dados de dono, pastas e chefe com o modelo.
         espera: Nome, fuso e pasta confirmados, com nome e foto do chefe preenchidos. A leitura do TOML por Python fica no passo 1, quando já estiver instalado.
@@ -65,7 +66,10 @@ passos:
       linux: No Ubuntu 24.04 x64 rode bash instalar.sh --maquina na pasta do kit. A pessoa confirma a senha se o sistema pedir.
       windows: >
         No Windows 11 x64, confira virtualização, espaço, permissões e trabalho salvo.
-        Execute powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\instalar.ps1 na pasta extraída.
+        Antes de executar, diga que a janela de autorização pode sumir se demorar. Peça para
+        clicar Sim no Windows PowerShell, pressionar Enter só quando pedir reinício e confirmar
+        novamente após entrar. Execute você powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\instalar.ps1 -Assistido
+        na pasta extraída. O retorno inicial só confirma que a janela foi solicitada.
         Avise que o Ubuntu ficará ativo após o login e os prazos de inatividade valem para todo o WSL.
         Espere a confirmação do reinício e o retorno do instalador. Verifique o registro indicado no PROMPT.md.
         Continue no Ubuntu-MausBot como maus. Copie o kit e o perfil para a pasta Linux conforme o prompt.
@@ -100,7 +104,7 @@ passos:
         espera: Pelo menos uma IA conectada no aplicativo.
     se_der_erro:
       - Confira a máquina outra vez. No Windows confira também se as janelas gráficas do Ubuntu abrem.
-      - Se a conta não conectar, aguarde a pessoa terminar o login na tela oficial.
+      - Se a pessoa adiar o login, salve o passo atual como pendente, rode a conferência completa e resuma o que falta. Pare antes do próximo passo.
     diz_para_pessoa: "Escolha sua IA e entre na conta pela tela que abrir."
 
   - id: cli-mausbot

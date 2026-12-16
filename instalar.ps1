@@ -1,4 +1,4 @@
-param([switch]$Retomar)
+param([switch]$Retomar, [switch]$Assistido)
 . "$PSScriptRoot\maquina\windows.ps1"
 function Pacote($nome,$url,$hash) {
     $arquivo = "$base\$nome"
@@ -56,6 +56,14 @@ function Instalar {
     Criar-Atalho $inicio $ligar
     Criar-Atalho $app $abrir
     Write-Host 'Abra Abrir MausBot na area de trabalho. Confira a maquina com conferir.ps1 -Maquina.'
+}
+if ($Assistido) {
+    # A conversa precisa voltar antes da janela que pede consentimento.
+    if ($Retomar) { throw 'Use somente uma forma de entrada.' }
+    $argsJanela = '-NoProfile -ExecutionPolicy Bypass -File "' + $PSCommandPath + '"'
+    Start-Process powershell.exe -ArgumentList $argsJanela -WindowStyle Normal
+    Write-Output 'Inicio solicitado. Ainda nao instalado. Peca para clicar Sim no Windows PowerShell e pressionar Enter quando a janela pedir reinicio. Ao voltar, confirmar novamente. Aguarde o fim antes de conferir.'
+    return
 }
 $principal = [Security.Principal.WindowsPrincipal]::new([Security.Principal.WindowsIdentity]::GetCurrent())
 if (!$principal.IsInRole('Administrators')) {

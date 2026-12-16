@@ -5,6 +5,11 @@ function Item($nome,$ok,$acao) {
     if ($ok) { Write-Output "ok | $nome" }
     else { Write-Output "falta | $nome | $acao"; $script:falha = 1 }
 }
+# No Windows limpo, o atalho do sistema para wsl.exe pode esperar entrada.
+if (!(Test-Path -LiteralPath "$env:ProgramFiles\WSL\wsl.exe")) {
+    Write-Output 'falta | WSL | Se o instalador estiver aberto, aguarde. Caso contrario, use instalar.ps1 -Assistido.'
+    exit 1
+}
 # Listar antes de executar qualquer processo Linux.
 $ativos = @(wsl.exe --list --running --quiet | ForEach-Object { ($_ -replace '\x00','').Trim() })
 Item 'Ubuntu ativo' ($ativos -contains $distro) 'Entre novamente no Windows e confira o atalho de inicio.'

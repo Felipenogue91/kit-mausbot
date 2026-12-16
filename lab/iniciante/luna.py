@@ -78,11 +78,15 @@ def conversa():
              "Relate os retornos de cada uma. Não use outras ferramentas." if prova else PROMPT)
     while texto:
         log("entrada", texto)
-        chamar(3, "turn/start", threadId=t["thread"]["id"], effort="medium",
+        turno = chamar(3, "turn/start", threadId=t["thread"]["id"], effort="medium",
                input=[dict(type="text", text=texto)])
         for linha in p.stdout:
             r = json.loads(linha)
             m, a = r.get("method"), r.get("params", {})
+            if r.get("id") == 45:
+                if "error" in r:
+                    log("erro", r["error"]["message"])
+                continue
             if m == "item/tool/call":
                 ferramenta(r)
             elif "id" in r:
@@ -92,6 +96,13 @@ def conversa():
             elif m == "rawResponseItem/completed" and a["item"]["type"] in (
                     "function_call", "custom_tool_call", "function_call_output", "custom_tool_call_output"):
                 log("chamada", a["item"])
+                if a["item"].get("name") == "wait_agent":
+                    resposta = input("Ana (durante espera): ")
+                    if resposta:
+                        log("entrada", resposta)
+                        enviar(id=45, method="turn/steer", params=dict(
+                            threadId=t["thread"]["id"], expectedTurnId=turno["turn"]["id"],
+                            input=[dict(type="text", text=resposta)]))
             elif m == "error":
                 log("erro", a["error"]["message"])
             elif m == "turn/completed":

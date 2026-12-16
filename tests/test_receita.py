@@ -95,3 +95,20 @@ def test_windows_usa_ubuntu(receita):
         assert comandos["windows"] == comandos["linux"]
     assert "conferir.ps1" in str(passos["conferencia"]["conferir"])
     assert "winget" not in str(receita)
+
+
+def test_windows_assistido_nao_espera_consentimento(receita):
+    entrada = (RAIZ / "instalar.ps1").read_text()
+    assistido = entrada.split("if ($Assistido) {", 1)[1].split("$principal =", 1)[0]
+    assert "Start-Process powershell.exe" in assistido
+    assert "-Wait" not in assistido and "-Verb RunAs" not in assistido
+    assert "return" in assistido
+    for texto in (receita["passos"][1]["faz"]["windows"], (RAIZ / "PROMPT.md").read_text()):
+        assert texto.index("clicar Sim") < texto.index("instalar.ps1 -Assistido")
+
+
+def test_windows_limpo_nao_chama_atalho_interativo():
+    codigo = (RAIZ / "conferir.ps1").read_text()
+    antes = codigo.split("wsl.exe --list", 1)[0]
+    assert r'Test-Path -LiteralPath "$env:ProgramFiles\WSL\wsl.exe"' in antes
+    assert "exit 1" in antes
