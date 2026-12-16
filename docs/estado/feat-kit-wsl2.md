@@ -1,10 +1,10 @@
 # Estado de feat/kit-wsl2 em 16/12/2026
 
 ## Fazendo agora
-Login automático confirmado. Medição das 13:29:25 às 13:59:55 UTC. Não abrir a distro nesse intervalo.
+Teste de continuidade aprovado. Ansible iniciado às 14:01:14 UTC.
 
 ## Próximo passo exato
-Após 13:59:55 UTC executar no Windows C:\lab\a.cmd status e depois C:\lab\a.cmd read. Salvar docker logs kit-wsl2 e analisar os horários do Linux com conferir.py. Em seguida C:\lab\a.cmd base e testar a interface como usuário lab.
+Consultar docker logs kit-wsl2 e dentro do Ubuntu como root, tail -30 /root/base.log. Conferir ambas as rodadas e abrir a interface como lab.
 
 ## Decisões em aberto
 Aguardar evidência antes de converter o kit.
@@ -32,3 +32,6 @@ Com VMX=Y, o padrão hv_passthrough travou no boot após ativar VirtualMachinePl
 Às 13:24:04, Ubuntu Stopped 2. Registros 13:22:21 e 13:24:23 UTC, o segundo após consulta dentro da distro. Após boot das 13:24:43, Ubuntu Stopped 2 às 13:26:24. Aplicado C:\lab\a.cmd adjust às 13:26:47 e reiniciado Windows às 13:27. Aguardar login e pelo menos 30 minutos sem abrir a distro antes de read. O comando status usa só a listagem do Windows. Evidência em docker logs kit-wsl2 e C:\lab\report.txt.
 
 Boot 13:27:09, Ubuntu Running 2 e VM active 9292 às 13:29:13 sem abrir o Linux. Início da amostra 13:29:25 UTC. Primeiras capturas e inicio.log em evidencias da entrega. A ferramenta temporária /tmp/kit-monitor.py envia teclas e captura a tela via socket da VM. Também é possível operar pelo navegador local.
+
+## Continuidade aprovada
+Após o login o pulso voltou às 13:27:31 UTC, antes de qualquer consulta. Mesma VM 9292 em Running 2 às 13:29:13 e 14:00:30. De 13:29:25 a 13:59:55 UTC foram 31 pulsos em 1830 s e maior intervalo 60 s. Antes desse boot, um registro isolado em 21:26:45 UTC coincidiu com a diferença de oito horas entre os relógios. Não usar esse registro para medir a retomada. Arquivos atividade.log e pulso.log na entrega.
