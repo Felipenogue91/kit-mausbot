@@ -1,6 +1,8 @@
 # Estado de feat/kit-wsl2 em 16/12/2026
 
 ## Fazendo agora
+Guia docs/Windows-controle.md preparado com fontes oficiais, roteiro de conferência e QR condicionado à conta. Terceira instalação reiniciou, hora ajustada. Conferir aviso de elevação da retomada e pacote Windows na pasta de Lab, depois testar o cliente.
+
 Atenção. Disco de teste agora depende de limpo/data.qcow2 somente leitura, usar apenas kit-wsl2-7 com a mídia /tmp/ponte7/lab.iso. Nunca iniciar os dois. Segunda tentativa encerrada por espaço. Terceira em andamento com disco diferencial. Mesmo teto 10 GiB, 127.0.0.1:18006. Abrir powershell -ep bypass -file d:\go.ps1 e esperar Enter, reiniciar, aceitar UAC, usar /tmp/ponte7/canal.py. Testes 190 + 36 passaram em 56,66s.
 
 Etapa 7 em curso. No disco usado, WSL nat, download Windows 0.1.208 verificado, serve --local --port 18765 falhou com status 1, ai-memory 3.7.5 instalado e respondeu sem agentes. Revisão barrou --lan. Disco de teste anterior descartado por espaço, restauração de limpo em andamento. Próximo passo abrir D:\go.ps1 pela tela de kit-wsl2, conferir hora e instalar no Lab. Sem login ou relay. Entrega em ~/Workspace/runs/2026-12-16-095507-kit-mausbot-wsl2/7-comandar-windows.
