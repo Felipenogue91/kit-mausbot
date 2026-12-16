@@ -1,36 +1,19 @@
-## Conversão em andamento
-Do disco limpo ao Abrir MausBot, confirmei Welcome to MausBot e Connect an AI to start. VM desligada pelo Windows e religada com a nova mídia. Sem abrir Linux, executar D:\test.cmd no Windows da VM, depois D:\p.cmd. Capturas na entrega.
-
-## Conversão em andamento
-Nove testes isolados passaram. VM instalando Ansible. Quando a primeira rodada terminar, abrir o app, desligar a VM e preparar a cópia final de teste com /tmp/kit-media2.sh. No novo login usar a mídia de teste para verificar antes de abrir o Ubuntu.
-
-## Conversão em andamento
-Ubuntu importado, apt em andamento. Oito testes isolados passaram. Preparar nova mídia com tests e docs quando a VM estiver desligada para ensaiar o perfil, o ciclo e a conferência completa.
-
-## Conversão em andamento
-Receita e manuais convertidos. 5 testes da receita passaram. VM baixou WSL e Ubuntu oficiais sem cache após reinício. Próximo passo acompanhar instalação e conferir o atalho.
-
-## Conversão em andamento
-Windows retomou o instalador sem intervenção e baixou o WSL. Núcleo agora compara assinaturas e avisa ao guardar edições. Testar na VM com a nova cópia após concluir a instalação.
-
-## Conversão em andamento
-Disco comparado com limpo, resultado Images are identical. Entrada instalar.ps1 e verificação conferir.ps1 prontas para ensaio. Próximo passo na VM kit-wsl2, extrair D:\kit.tar na conta Lab e iniciar instalar.ps1.
-
-## Conversão em andamento
-Playbook em maquina/base.yml com sintaxe aceita. Resta integrar o Windows e testar após restaurar storage. As notas abaixo são da etapa 1.
-
 # Estado de feat/kit-wsl2 em 16/12/2026
 
 ## Fazendo agora
-Ensaio concluído. VM desligada. Windows, Ubuntu em WSL2, continuidade com ajuste, Ansible e interface local aprovados até a conexão da IA.
+Etapa 2. Windows 11 restaurado do ponto limpo e instalação testada sem os scripts de lab. Primeira instalação na pasta kit da conta Lab até a tela Connect an AI to start. O instalador retomou por RunOnce. Após desligar e ligar, Ubuntu-MausBot já aparecia Running 2. O script detectou divergência de oito horas, corrigi a hora na VM para UTC. Configuração temporária mesclada, com cópia exata e segunda rodada sem mudanças. Segunda instalação na pasta atual da conta Lab, mesmo Ubuntu, changed=0 failed=0.
 
 ## Próximo passo exato
-Se for retomar, ligar a VM e abrir a interface pela conta lab como descrito abaixo. Não converter os instaladores nesta etapa.
+Windows reiniciado após ajuste do relógio. Sem entrar no Linux, executar D:\test.cmd, conferir e registrar retorno antes, durante e depois da retirada do comando oficial. Executar D:\p.cmd para pytest e teste pessoal com perfil fictício. Desligar e restaurar mídia KITLAB a partir de media. Resultado parcial em /tmp/kit-relato2.md.
 
 ## Decisões em aberto
-Base recomendada para a próxima etapa. Conversas autenticadas e ferramentas da IA seguem sem teste.
+Sem login e sem publicação. O Mac e o Ubuntu nativo não foram ensaiados.
 
 ## Feito e verificado
+Playbook, entrada Windows, verificador da máquina e da parte pessoal, cópias de segurança e receita integrados. Na VM a versão de kit é a da primeira partida. A pasta atual inclui também a etapa pessoal com Ansible, verificações adicionais e retentativas. A conta Linux de uso é maus.
+
+## Histórico da etapa 1
+O disco de teste da primeira etapa foi substituído ao restaurar o ponto limpo. Os dados a seguir documentam a configuração antiga e a operação da VM.
 Intel VT-x, nested Y, Docker 29.1.3. VM com 8 GiB e limite de 10 GiB, 4 CPUs, disco qcow2 esparso de 64 GB. Parar antes de restarem 40 GB livres. Ubuntu 24.04.5 x64, WSL 3.0.5 e pacotes oficiais do MausBot conferidos por hash. Sintaxe de base.yml aceita e proteção barrou o Linux hospedeiro. Serviço verificado sem ativação. conferir.py passou em cinco casos sintéticos. Ponto limpo verificado com qemu-img check e compare. Manter serial padrão para o dockur detectar o boot.
 
 ## Operação
