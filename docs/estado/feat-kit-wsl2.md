@@ -1,10 +1,10 @@
 # Estado de feat/kit-wsl2 em 16/12/2026
 
 ## Fazendo agora
-Windows 11 abriu na conta local Lab. Ponto limpo salvo antes de WSL e kit. Testando a segunda inicialização com mídia KITLAB.
+Windows 11 abriu na conta local Lab. Ponto limpo salvo antes de WSL e kit. Ubuntu 24.04.5 confirmado no WSL2. Serviço iniciado sem ajuste às 13:22:21 UTC.
 
 ## Próximo passo exato
-Abrir a mídia KITLAB e executar go.cmd como administrador da VM. Após reiniciar, C:\lab\a.cmd ubuntu, depois pulse, status, read, adjust, status, read e base. Usar status antes de read, que acorda a distro. Registrar horários externos. Conferir retorno no login e interface.
+Consultar C:\lab\a.cmd status no Windows, depois read, adjust, status, read e base. Usar status antes de read, que acorda a distro. Registrar horários externos. Conferir retorno no login e interface.
 
 ## Decisões em aberto
 Aguardar evidência antes de converter o kit.
@@ -24,3 +24,6 @@ test "$(docker inspect -f '{{.State.Status}}' kit-wsl2)" = exited &&
   qemu-img compare limpo/data.qcow2 storage/data.qcow2
 ```
 Para descartar, com a VM desligada, usar docker rm kit-wsl2 e remover somente a pasta exclusiva ~/VMs/kit-mausbot, inclusive o ponto limpo se também quiser perdê-lo.
+
+## Configuração que iniciou o WSL
+Com VMX=Y, o padrão hv_passthrough travou no boot após ativar VirtualMachinePlatform. Resolvido aqui com HV=N e CPU_FLAGS=hypervisor=off. QEMU alertou sobre a combinação com +hypervisor implícito. Preservar esta versão do contêiner. WSL 3.0.5.0, Windows 11 Pro 10.0.26200.8037, uname 6.18.58.1-microsoft-standard-WSL2. O Windows local marcou -08 com hora de parede igual à UTC do PC durante o primeiro pulso. Comparar hora UTC do Linux com UTC do hospedeiro.
