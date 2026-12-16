@@ -1,10 +1,10 @@
 # Estado de feat/kit-wsl2 em 16/12/2026
 
 ## Fazendo agora
-Windows 11 abriu na conta local Lab. Ponto limpo salvo antes de WSL e kit. Ubuntu 24.04.5 confirmado no WSL2. Serviço iniciado sem ajuste às 13:22:21 UTC.
+Login automático confirmado. Medição das 13:29:25 às 13:59:55 UTC. Não abrir a distro nesse intervalo.
 
 ## Próximo passo exato
-Consultar C:\lab\a.cmd status no Windows, depois read, adjust, status, read e base. Usar status antes de read, que acorda a distro. Registrar horários externos. Conferir retorno no login e interface.
+Após 13:59:55 UTC executar no Windows C:\lab\a.cmd status e depois C:\lab\a.cmd read. Salvar docker logs kit-wsl2 e analisar os horários do Linux com conferir.py. Em seguida C:\lab\a.cmd base e testar a interface como usuário lab.
 
 ## Decisões em aberto
 Aguardar evidência antes de converter o kit.
@@ -30,3 +30,5 @@ Com VMX=Y, o padrão hv_passthrough travou no boot após ativar VirtualMachinePl
 
 ## Controle sem ajustes
 Às 13:24:04, Ubuntu Stopped 2. Registros 13:22:21 e 13:24:23 UTC, o segundo após consulta dentro da distro. Após boot das 13:24:43, Ubuntu Stopped 2 às 13:26:24. Aplicado C:\lab\a.cmd adjust às 13:26:47 e reiniciado Windows às 13:27. Aguardar login e pelo menos 30 minutos sem abrir a distro antes de read. O comando status usa só a listagem do Windows. Evidência em docker logs kit-wsl2 e C:\lab\report.txt.
+
+Boot 13:27:09, Ubuntu Running 2 e VM active 9292 às 13:29:13 sem abrir o Linux. Início da amostra 13:29:25 UTC. Primeiras capturas e inicio.log em evidencias da entrega. A ferramenta temporária /tmp/kit-monitor.py envia teclas e captura a tela via socket da VM. Também é possível operar pelo navegador local.
