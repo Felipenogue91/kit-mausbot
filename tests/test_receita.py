@@ -107,6 +107,17 @@ def test_windows_assistido_nao_espera_consentimento(receita):
         assert texto.index("clicar Sim") < texto.index("instalar.ps1 -Assistido")
 
 
+def test_administrador_em_qualquer_idioma_e_sem_repetir():
+    """No Windows em português o grupo é Administradores e a janela reabria sem parar."""
+    codigo = (RAIZ / "instalar.ps1").read_text()
+    assert "IsInRole('" not in codigo and 'IsInRole("' not in codigo
+    assert "S-1-5-32-544" in codigo
+    elevar = codigo.split("if (!$principal.IsInRole($admin)) {", 1)[1]
+    trava = elevar.split("if ($Elevado) {", 1)[1]
+    assert trava.index("exit 1") < trava.index("-Verb RunAs")
+    assert '" -Elevado' in elevar.split("-Verb RunAs", 1)[0]
+
+
 def test_windows_limpo_nao_chama_atalho_interativo():
     codigo = (RAIZ / "conferir.ps1").read_text()
     antes = codigo.split("wsl.exe --list", 1)[0]

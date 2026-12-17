@@ -1,4 +1,4 @@
-param([switch]$Retomar, [switch]$Assistido, [switch]$Inventario)
+param([switch]$Retomar, [switch]$Assistido, [switch]$Inventario, [switch]$Elevado)
 . "$PSScriptRoot\maquina\windows.ps1"
 . "$PSScriptRoot\maquina\inventario.ps1"
 if ($Inventario) { Inventario; return }
@@ -105,8 +105,16 @@ if ($Assistido) {
     return
 }
 $principal = [Security.Principal.WindowsPrincipal]::new([Security.Principal.WindowsIdentity]::GetCurrent())
-if (!$principal.IsInRole('Administrators')) {
-    $opcoes = '-NoProfile -ExecutionPolicy Bypass -File "' + $PSCommandPath + '"'
+# O nome do grupo muda com o idioma do Windows. O SID e sempre o mesmo.
+$admin = [Security.Principal.SecurityIdentifier]::new('S-1-5-32-544')
+if (!$principal.IsInRole($admin)) {
+    # Uma unica tentativa. Sem isto, uma falha aqui abriria janelas sem parar.
+    if ($Elevado) {
+        Write-Warning 'O Windows nao liberou a permissao de administrador. Nada foi instalado.'
+        Read-Host 'Enter para fechar'
+        exit 1
+    }
+    $opcoes = '-NoProfile -ExecutionPolicy Bypass -File "' + $PSCommandPath + '" -Elevado'
     if ($Retomar) { $opcoes += ' -Retomar' }
     $p = Start-Process powershell.exe -Verb RunAs -ArgumentList $opcoes -Wait -PassThru
     exit $p.ExitCode
