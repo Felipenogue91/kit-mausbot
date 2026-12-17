@@ -35,6 +35,7 @@ import shutil
 import subprocess
 import sys
 import tomllib
+import tempfile
 
 HOME = os.path.expanduser("~")
 BASE = os.path.join(HOME, ".agents", "mcp")
@@ -74,6 +75,16 @@ def load_json(path, default=None):
 
 def write_text(path, text, mode=None):
     os.makedirs(os.path.dirname(path), exist_ok=True)
+    if os.path.isfile(path):
+        with open(path, "rb") as atual:
+            anterior = atual.read()
+        if anterior != text.encode("utf-8"):
+            # Os conectores podem conter credenciais. A cópia fica fora do projeto.
+            pasta = os.path.join(HOME, ".config", "kit-mausbot", "copias-mcp")
+            os.makedirs(pasta, mode=0o700, exist_ok=True)
+            with tempfile.NamedTemporaryFile(dir=pasta, prefix=os.path.basename(path) + ".", delete=False) as copia:
+                copia.write(anterior)
+            print(f"Antes de atualizar {path}, guardei o anterior em {copia.name}", file=sys.stderr)
     tmp = path + ".mcp-sync.tmp"
     with open(tmp, "w", encoding="utf-8") as f:
         f.write(text)
@@ -395,6 +406,7 @@ def claude_norm(cfg):
 
 class Report:
     def __init__(self):
+        self.pendente = False
         self.items = []  # (check, status, summary, detail)
 
     def add(self, check, status, summary, detail=None):
@@ -404,6 +416,7 @@ class Report:
 def plan_global(cfg, rep, apply):
     src = (load_json(GLOBAL_SRC, {}) or {}).get("mcpServers", {})
     if not src:
+        rep.pendente = True
         rep.add("global", "warn", f"fonte global vazia ou ausente ({GLOBAL_SRC})")
         return
     prov = cfg["pluginProvided"]
@@ -478,6 +491,8 @@ def plan_global(cfg, rep, apply):
             agy_doc["mcpServers"] = want_a
             write_text(AGY_GLOBAL, json.dumps(agy_doc, indent=2, ensure_ascii=False) + "\n", 0o600)
 
+    if changed and not apply:
+        rep.pendente = True
     status = "warn" if warns or (changed and not apply) else "ok"
     if apply:
         summary = f"global: {len(src)} MCPs; " + (f"atualizado {', '.join(changed)}" if changed else "já alinhado")
@@ -547,6 +562,8 @@ def plan_project(main, cfg, rep, apply, only_local=False, only_path=None):
         detail.append("; ".join(warns))
     if notes:
         detail.append(f"worktrees com Codex atrás da main (resolve no merge da main): {', '.join(notes)}")
+    if changed and not apply:
+        rep.pendente = True
     status = "warn" if warns or (changed and not apply) else "ok"
     if apply:
         summary = f"{name}: " + (f"atualizado {', '.join(changed)}" if changed else "já alinhado")
@@ -607,7 +624,7 @@ def main():
             print(f"{icon[s]} {m}")
             if d:
                 print(f"   {d}")
-    return 0
+    return int(a.check and rep.pendente)
 
 
 if __name__ == "__main__":

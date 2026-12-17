@@ -2,12 +2,16 @@ versao: 3
 mausbot_minimo: "0.1.199"
 
 regras:
+  - No Windows, rode instalar.ps1 e conferir.ps1 no PowerShell. Execute os outros comandos no Ubuntu-MausBot como maus, inclusive os de conferir. Veja a ponte no texto de instalação. No Mac siga o caminho antigo, ainda não testado.
+  - Use pastas Linux para projetos, perfil e estado. Só copie o perfil inicial para o Ubuntu se ainda não houver um lá. Preserve as edições da pessoa.
   - Siga um passo por vez. Só marque como feito depois de provar o resultado em conferir.
   - Em quem pessoa, explique em até cinco linhas, espere a pessoa dizer "pronto" e confira. Em juntos, faça sua parte e espere em cada ação da pessoa.
   - Use o app e a CLI oficial do MausBot. É proibido chamar a porta 8799 diretamente ou ler ou alterar arquivos internos do app.
   - Diga o que vai instalar e de onde antes de instalar. Use as permissões normais do programa atual.
   - Senha entra na tela de login. Token vai no local indicado, em privado, sem mostrar seu conteúdo no chat nem em logs.
-  - Grave passo atual, passos conferidos e erros sem segredos em ~/.config/kit-mausbot/receita-estado.json, também no Windows (a partir da pasta pessoal). Ao retomar, leia o estado e confira o que já foi feito antes de repetir qualquer ação.
+  - Grave passo atual, passos conferidos e erros sem segredos em ~/.config/kit-mausbot/receita-estado.json, na conta comum do Ubuntu ou Mac. Antes de o Ubuntu existir use a pasta do kit no Windows e transfira o andamento ao retomar. Ao retomar, leia o estado e confira o que já foi feito antes de repetir qualquer ação.
+  - Registre ia_conectada como true no andamento do Ubuntu ou Mac só após a pessoa confirmar o login na tela do aplicativo. O diagnóstico do comando sozinho não prova login. Se adiado, mantenha false.
+  - No arquivo de andamento registre rotinas e celular como booleanos. Só grave true após confirmar as rotinas pausadas no app e receber a confirmação da pessoa no celular, respectivamente.
   - Tente se_der_erro na ordem que se aplicar. Se ainda falhar, registre o ponto exato e explique em uma linha como destravar.
 
 por_programa:
@@ -39,12 +43,17 @@ passos:
     precisa_de: []
     faz:
       todos: >
-        Identifique o sistema, a arquitetura, a distribuição no Linux e os programas já disponíveis:
+        No Windows rode powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\instalar.ps1 -Inventario
+        antes de instalar. Leia as colunas sistema, programa, local, versão, ação e mínimo quando houver.
+        Resuma o que fica, o que falta e o que pede confirmação. Windows ausente e opcional não exige instalação.
+        Se a ação for perguntar numa dependência obrigatória, pare para conferir a versão. Não troque versões por conta própria.
+        No Windows use o relatório para esta lista. Nos demais sistemas faça a busca local. Identifique o sistema, a arquitetura, a distribuição no Linux e os programas já disponíveis:
         Node, Python, Git, Warp, Claude Code, Codex, agy, MausBot e ai-memory. Procure o perfil e o
         estado do kit. Pergunte nome, fuso e pasta dos projetos que ainda não estiverem no perfil.
         Confirme os valores e grave perfil.toml a partir de perfil.exemplo.toml na pasta do kit.
         Preserve os dados existentes. Use o nome padrão em [chefe].nome e a foto em [chefe].foto
-        do perfil de exemplo. Nas boas-vindas, a pessoa pode trocar os dois.
+        do perfil de exemplo. No Windows leia e grave em UTF-8 sem BOM. Explique que o Warp é um
+        terminal opcional antes de perguntar se a pessoa quer usá-lo. Nas boas-vindas, a pessoa pode trocar os dois.
     conferir:
       - acao: Reabra o perfil e confira os dados de dono, pastas e chefe com o modelo.
         espera: Nome, fuso e pasta confirmados, com nome e foto do chefe preenchidos. A leitura do TOML por Python fica no passo 1, quando já estiver instalado.
@@ -54,65 +63,67 @@ passos:
     diz_para_pessoa: "Seu computador é <sistema>. Já tem <lista>. Vou instalar <lista>."
 
   - id: prerequisitos
-    titulo: Node, Python, Git e Warp
-    quem: ia
+    titulo: Preparar a máquina
+    quem: juntos
     por_onde: sistema
     precisa_de: [olhar]
     faz:
-      linux:
-        - No Ubuntu ou Debian, instale o que faltar com apt. Pacotes comuns são git, python3, python3-venv e curl.
-        - No Fedora, use dnf para git, python3 e nodejs, se faltarem. No Linux, se faltar o Node ou for antigo, use a versão LTS de https://nodejs.org/.
-        - Instale o Warp para sua distribuição pelo pacote oficial de https://www.warp.dev/download. Se o Python da distribuição for antigo, procure uma versão suportada pela distribuição.
-      mac:
-        - Se precisar do Homebrew, use as instruções oficiais de https://brew.sh/. A pessoa digita a senha no terminal, se pedir.
-        - Use brew install node python git para os itens que faltarem e brew install --cask warp para o Warp.
-      windows:
-        - Execute no PowerShell só o que faltar da lista abaixo. Abra um novo terminal para carregar os comandos instalados.
-        - winget install -e --id OpenJS.NodeJS.LTS
-        - winget install -e --id Python.Python.3.12
-        - winget install -e --id Git.Git
-        - winget install -e --id Warp.Warp
+      linux: No Ubuntu 24.04 x64 rode bash instalar.sh --maquina na pasta do kit. A pessoa confirma a senha se o sistema pedir.
+      windows: >
+        No Windows 11 x64, confira virtualização, espaço, permissões e trabalho salvo.
+        Antes de executar, diga que a janela de autorização pode sumir se demorar. Peça para
+        clicar Sim no Windows PowerShell, pressionar Enter só quando pedir reinício e confirmar
+        novamente após entrar. Execute você powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\instalar.ps1 -Assistido
+        na pasta extraída. A entrada assistida cria o andamento inicial se faltar. O retorno inicial só confirma que a janela foi solicitada.
+        Explique que versões antigas obrigatórias pedem SIM na janela. Ofereça manter o PC acordado
+        na tomada para as tarefas continuarem. Consome mais energia. SIM aceita, Enter mantém a configuração.
+        Ao entrar, o MausBot abre uma vez. Avise que o Ubuntu ficará ativo após o login e os prazos de inatividade valem para todo o WSL.
+        Use a ferramenta PowerShell mesmo sem acesso às janelas. A pessoa só confirma na tela.
+        Na conferência, código 2 indica instalação em curso. Aguarde sem pedir outro reinício. Verifique o registro indicado no texto de instalação.
+        A conferência da máquina aprovada salva o andamento nos dois sistemas. Continue no Ubuntu-MausBot como maus. Copie o kit e o perfil para a pasta Linux conforme o prompt.
+      mac: Use as instruções oficiais de https://brew.sh/ se necessário. Rode brew install node python git e, se escolhido, brew install --cask warp. Instale PyYAML em ambiente virtual e use esse Python nos geradores.
+    depois: >
+      No Windows aproveite o Warp já instalado. No PowerShell do Warp use wsl.exe -d Ubuntu-MausBot -u maus --cd ~.
+      Mantenha instalar.warp = false para esse uso manual. Explique que a automação de abas requer integração Linux.
+      Não instale outro Warp no WSL por padrão. No Ubuntu nativo, se a pessoa quiser o Warp, use o pacote Linux de https://www.warp.dev/download.
+      Se dispensar, ajuste instalar.warp no perfil. Confira o perfil com tomllib no Python 3.11 ou superior.
     conferir:
-      - comando: node -v
-        espera: Versão 20 ou mais nova.
-      - comando: npm --version
-        espera: Mostra a versão do instalador de pacotes do Node.
       - comando:
-          linux: python3 --version
-          mac: python3 --version
-          windows: py -3 --version
-        espera: Versão 3.11 ou mais nova.
-      - comando: git --version
-        espera: Mostra a versão do Git.
-      - acao: Confira se o Python consegue importar yaml. Os dois comandos que geram a equipe e as rotinas precisam do PyYAML.
-        espera: PyYAML disponível no Python que vai rodar os geradores.
-      - acao: Abra o Warp e valide perfil.toml com tomllib no Python instalado.
-        espera: Warp aparece, ou foi dispensado pela pessoa. O perfil abre sem erro de leitura.
+          windows: powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\conferir.ps1 -Maquina
+          linux: python3 kit/conferir.py --maquina
+          mac: python3 -c "import tomllib,yaml" && node -v && npm -v && git --version
+        espera: Código zero para a máquina. A conta de IA ainda pode estar pendente.
     se_der_erro:
-      - Se pedir senha do sistema, espere a pessoa digitar no terminal.
-      - Se o Windows não tiver winget, use o Instalador de Aplicativo da Microsoft Store ou os instaladores oficiais dos programas.
-      - Se o Node do Linux for antigo, siga as instruções oficiais do Node.js para a versão LTS.
-      - Se faltar PyYAML, instale python3-yaml no Ubuntu ou Debian, ou python3-pyyaml no Fedora, se usar o Python do sistema. No Windows, use py -3 -m pip install --user PyYAML. Em Linux ou Mac com Python gerenciado, use um ambiente virtual local e rode os geradores nele. Guarde o caminho para retomar.
-      - Se o Warp não estiver disponível, a pessoa pode seguir sem ele. Registre a escolha em instalar.warp no perfil.
-    diz_para_pessoa: "Conferi o que o kit precisa para começar."
+      - Se o Windows não retomar, consulte o registro, confira o espaço e repita instalar.ps1 na mesma pasta. Preserve as distribuições existentes.
+      - Se faltar virtualização, peça ajuda para ativar no computador. Se o relógio divergir, sincronize a hora no Windows e reinicie.
+      - Se um pacote não passar na verificação, pare e confira a origem oficial. Nunca desative a verificação.
+      - Se faltar o agendador do Ubuntu, confira se o systemd iniciou antes de repetir.
+    diz_para_pessoa: "Preparei o computador. Agora vamos abrir o MausBot."
 
   - id: mausbot
-    titulo: Instalar e abrir o MausBot
-    quem: pessoa
-    por_onde: site-oficial
+    titulo: Abrir o MausBot e conectar uma IA
+    quem: juntos
+    por_onde: app
     precisa_de: [prerequisitos]
     faz:
-      linux: Mostre https://www.openmausbot.com/download e indique o pacote oficial da distribuição e arquitetura. No Ubuntu, prefira o .deb. No Fedora, use o .rpm oficial quando disponível.
-      mac: Mostre https://www.openmausbot.com/download e indique o .dmg da arquitetura detectada, Apple silicon ou Intel.
-      windows: Mostre https://www.openmausbot.com/download e indique o instalador oficial do Windows.
+      linux: Abra /opt/OpenMausBot/openmausbot no Ubuntu como usuário comum.
+      mac: Mostre https://www.openmausbot.com/download e indique o .dmg da arquitetura detectada. Abra o aplicativo.
+      windows: >
+        Ofereça a ponte local para controlar o Windows antes de criar bots. Se aceita, siga docs/Windows-controle.md,
+        execute powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\ponte.ps1 Instalar na pasta do kit sem elevação.
+        O servidor usa uma pasta nova, preservando o aplicativo anterior sem migrar dados. Se já há equipe, explique antes.
+        No cliente Windows use Set up later, Ctrl + vírgula, Advanced mode, This app, Connect to another computer.
+        Se faltar vínculo, abra Parear em terminal separado conforme o guia. A pessoa cola o link privado no aplicativo.
+        Deixe a escolha de emprestar a tela com ela. Confira a aba Ubuntu-MausBot e repita conferir.ps1 -Maquina.
+        Com a ponte, use export OMB_PORT=18765 antes dos comandos openmausbot em toda nova sessão do Ubuntu.
+        Sem a ponte, mantenha a janela Linux. Para reabrir, use Abrir MausBot. Para ChatGPT, escolha Set up ChatGPT.
     conferir:
-      - acao: A pessoa abre o app, entra numa conta de IA por ele e confirma o que aparece na tela.
-        espera: App aberto e pelo menos uma IA conectada na tela. O passo 3 verifica a conexão pelo terminal.
+      - acao: Em Connect an AI, instale a integração escolhida dentro do MausBot e aguarde a pessoa entrar na conta.
+        espera: Pelo menos uma IA conectada no aplicativo.
     se_der_erro:
-      - Se o pacote do Linux não servir, confira se a página oficial oferece um AppImage para a arquitetura.
-      - Se houver alerta do sistema, confira a origem do download com a pessoa e siga as instruções do fornecedor para o sistema.
-      - Se a conta não conectar, espere a pessoa terminar o login no site da própria IA e conferir no app.
-    diz_para_pessoa: "Instale, abra e entre numa conta de IA dentro do MausBot. Me avise quando aparecer conectada."
+      - Confira a máquina outra vez. No Windows confira também se as janelas gráficas do Ubuntu abrem.
+      - Se a pessoa adiar o login, salve o passo atual como pendente, rode a conferência completa e resuma o que falta. Pare antes do próximo passo.
+    diz_para_pessoa: "Escolha sua IA e entre na conta pela tela que abrir."
 
   - id: cli-mausbot
     titulo: Ligar o comando oficial do MausBot
@@ -121,8 +132,8 @@ passos:
     precisa_de: [mausbot]
     faz:
       todos: >
-        Se o comando ainda não existir, rode npm install -g openmausbot. Rode openmausbot doctor
-        para ver se já está conectado. Se precisar conectar, rode openmausbot login. A pessoa
+        No Mac, se faltar, rode npm install -g openmausbot. No Ubuntu repita a preparação se faltar. Rode openmausbot doctor
+        para ver se já está conectado. Na ponte, confirme Ubuntu-MausBot com openmausbot whoami na porta 18765. O servidor próprio já reconhece o dono local. No aplicativo sem ponte, se precisar conectar, rode openmausbot login. A pessoa
         compara o código do terminal com o cartão no MausBot e permite no app se for o mesmo.
     conferir:
       - comando: openmausbot doctor --json
@@ -143,7 +154,7 @@ passos:
     faz:
       linux: curl -fsSL https://github.com/akitaonrails/ai-memory/releases/latest/download/install.sh | sh
       mac: brew install akitaonrails/tap/ai-memory
-      windows: irm https://github.com/akitaonrails/ai-memory/releases/latest/download/install.ps1 | iex
+      windows: curl -fsSL https://github.com/akitaonrails/ai-memory/releases/latest/download/install.sh | sh
     depois: >
       Reaproveite o ai-memory se já estiver instalado. Rode ai-memory setup para ligar o serviço,
       os ganchos, as skills e o conector nos programas que estiverem instalados. Use o modo nativo
@@ -168,7 +179,7 @@ passos:
     faz:
       linux: bash instalar.sh
       mac: bash instalar-mac.sh
-      windows: 'powershell -ExecutionPolicy Bypass -File .\instalar.ps1'
+      windows: bash instalar.sh
     antes: >
       Rode na pasta do kit baixado, junto do perfil.toml. Se já houver fonte de conectores ou
       regras compartilhadas, preserve o que é da pessoa e mantenha uma cópia antes de atualizar.
@@ -187,7 +198,7 @@ passos:
     se_der_erro:
       - Se faltar um comando, abra um novo terminal. Se ainda não aparecer, confira se a pasta pessoal .local/bin está na lista de comandos do sistema.
       - Se uma configuração antiga for necessária, recupere os trechos dela pela cópia .antes-kit criada pelo instalador.
-      - No Windows, a cópia das skills no lugar de um link é esperada quando não houver permissão para criar links.
+      - Confira se está na conta comum do Ubuntu e se os links apontam para arquivos do kit.
     diz_para_pessoa: "Suas IAs de terminal têm as mesmas regras, habilidades e conexões do kit."
 
   - id: conectores-mausbot
@@ -292,7 +303,9 @@ passos:
     faz:
       todos: >
         A pessoa baixa TickTick e MausBot pela loja oficial e entra na mesma conta do TickTick.
-        No computador, abra MausBot → Settings → Devices → Add a device → Phone. A pessoa
+        Na ponte Windows, consulte docs/Windows-controle.md para o Relay do servidor. O acesso externo
+        depende de autorização e conta. Não pareie o telefone com a aba This computer por engano.
+        Sem a ponte, no computador, abra MausBot → Settings → Devices → Add a device → Phone. A pessoa
         escaneia o QR com o app do celular. Se quiser usar fora de casa, consulte as opções
         oficiais do app e explique qualquer custo antes de a pessoa decidir.
     conferir:
@@ -317,8 +330,11 @@ passos:
         pedir seu ok antes de ligar rotinas. Se o oi do celular já iniciou as boas-vindas,
         peça para continuar na mesma conversa.
     conferir:
-      - comando: kit-status
-        espera: Instalação e agendamentos conferidos.
+      - comando:
+          windows: powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\conferir.ps1
+          linux: python3 kit/conferir.py
+          mac: kit-status
+        espera: Código zero no teste completo. No Mac confira manualmente o resultado de cada passo e indique que o caminho não foi testado.
       - comando: mcp-sync --check
         espera: Conectores em sincronia.
       - comando: openmausbot doctor

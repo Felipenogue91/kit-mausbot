@@ -1,0 +1,9 @@
+[Unit]
+Description=Teste de continuidade WSL2
+
+[Service]
+ExecStart=/bin/sh -c 'while true; do date -u -Iseconds >> /var/log/pulso.log; sleep 60; done'
+Restart=on-failure
+
+[Install]
+WantedBy=multi-user.target

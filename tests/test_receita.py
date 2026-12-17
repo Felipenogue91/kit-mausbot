@@ -6,6 +6,9 @@ import pytest
 import yaml
 
 RAIZ = Path(__file__).resolve().parents[1]
+# O texto de instalação e o LEIA-ME ficam fora do GitHub: o dono manda direto às pessoas.
+PROMPT = RAIZ / "privado" / "PROMPT.md"
+precisa_prompt = pytest.mark.skipif(not PROMPT.exists(), reason="texto de instalação fica só no PC do dono")
 SISTEMAS = {"linux", "mac", "windows"}
 PASSOS = (
     "olhar", "prerequisitos", "mausbot", "cli-mausbot", "ai-memory", "kit",
@@ -74,6 +77,7 @@ def test_comandos_nao_usam_encaixes_e_a_porta_so_aparece_na_proibicao(receita):
     assert len(proibicoes) == 1 and "proibido" in proibicoes[0].lower()
 
 
+@precisa_prompt
 def test_prompt_unico_e_orientacoes_por_programa(receita):
     programas = receita["por_programa"]
     assert set(programas) == {"claude", "codex", "agy"}
@@ -81,6 +85,67 @@ def test_prompt_unico_e_orientacoes_por_programa(receita):
         for chave in ("abrir", "permissoes", "ajudante", "sessao_longa", "ganchos"):
             assert orientacoes.get(chave), (programa, chave)
     campo = "{{" + "ENDERECO_DO_KIT" + "}}"
-    assert (RAIZ / "PROMPT.md").read_text(encoding="utf-8").count(campo) == 1
-    for caminho in ("receita.yaml", "LEIA-ME.md", "docs/ANDAMENTO.md", "docs/COMO-FUNCIONA.md"):
+    assert PROMPT.read_text(encoding="utf-8").count(campo) == 1
+    for caminho in ("receita.yaml", "docs/ANDAMENTO.md", "docs/COMO-FUNCIONA.md"):
         assert campo not in (RAIZ / caminho).read_text(encoding="utf-8"), caminho
+
+
+def test_windows_usa_ubuntu(receita):
+    passos = {p["id"]: p for p in receita["passos"]}
+    assert "instalar.ps1" in str(passos["prerequisitos"]["faz"]["windows"])
+    assert "--maquina" in str(passos["prerequisitos"]["faz"]["linux"])
+    for etapa in ("kit", "ai-memory"):
+        comandos = passos[etapa]["faz"]
+        assert comandos["windows"] == comandos["linux"]
+    assert "conferir.ps1" in str(passos["conferencia"]["conferir"])
+    assert "winget" not in str(receita)
+
+
+@precisa_prompt
+def test_windows_assistido_nao_espera_consentimento(receita):
+    entrada = (RAIZ / "instalar.ps1").read_text()
+    assistido = entrada.split("if ($Assistido) {", 1)[1].split("$principal =", 1)[0]
+    assert "Start-Process powershell.exe" in assistido
+    assert "-Wait" not in assistido and "-Verb RunAs" not in assistido
+    assert "return" in assistido
+    for texto in (receita["passos"][1]["faz"]["windows"], PROMPT.read_text()):
+        assert texto.index("clicar Sim") < texto.index("instalar.ps1 -Assistido")
+
+
+def test_administrador_em_qualquer_idioma_e_sem_repetir():
+    """No Windows em português o grupo é Administradores e a janela reabria sem parar."""
+    codigo = (RAIZ / "instalar.ps1").read_text()
+    assert "IsInRole('" not in codigo and 'IsInRole("' not in codigo
+    assert "S-1-5-32-544" in codigo
+    elevar = codigo.split("if (!$principal.IsInRole($admin)) {", 1)[1]
+    trava = elevar.split("if ($Elevado) {", 1)[1]
+    assert trava.index("exit 1") < trava.index("-Verb RunAs")
+    assert '" -Elevado' in elevar.split("-Verb RunAs", 1)[0]
+
+
+def test_windows_limpo_nao_chama_atalho_interativo():
+    codigo = (RAIZ / "conferir.ps1").read_text()
+    antes = codigo.split("wsl.exe --list", 1)[0]
+    assert r'Test-Path -LiteralPath "$env:ProgramFiles\WSL\wsl.exe"' in antes
+    assert "exit 1" in antes
+
+
+def test_andamento_antes_de_abrir_janela():
+    texto = (RAIZ / "instalar.ps1").read_text().split("if ($Assistido) {")[1]
+    assert texto.index("Test-Path -LiteralPath $estado") < texto.index("New-Item -Path $estado")
+    assert texto.index("New-Item -Path $estado") < texto.index("Start-Process powershell.exe")
+    assert "passos_conferidos = @()" in texto
+
+
+def test_conferencia_aguarda_instalacao_sem_iniciar_ubuntu():
+    entrada = (RAIZ / "instalar.ps1").read_text()
+    teste = (RAIZ / "conferir.ps1").read_text()
+    assert "instalador.lock" in entrada and "instalador.lock" in teste
+    assert entrada.index("$trava =") < entrada.index("try { Instalar }") < entrada.index("$trava.Dispose()")
+    assert teste.index("OpenRead($trava)") < teste.index("exit 2") < teste.index("wsl.exe --list")
+
+
+def test_instrucoes_fora_do_repositorio():
+    for nome in ("LEIA-ME.md", "PROMPT.md", "COLE-NA-IA.txt"):
+        assert not (RAIZ / nome).exists(), nome
+    assert "privado/" in (RAIZ / ".gitignore").read_text()

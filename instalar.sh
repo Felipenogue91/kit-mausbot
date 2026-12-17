@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Instalador do kit MausBot no Linux.
 #
+#   bash instalar.sh --maquina    prepara o Ubuntu com Ansible, antes do perfil
 #   ./instalar.sh                 instala e liga os timers kit-* (systemd do usuário)
 #   ./instalar.sh --sem-agendar   instala e escreve os timers em ~/.config/systemd/user, sem chamar o systemctl
 #   ./instalar.sh --desagendar    desliga e apaga só os timers kit-* (o resto fica)
@@ -9,6 +10,8 @@
 set -euo pipefail
 
 AQUI="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+if [[ ${1:-} == --maquina ]]; then exec bash "$AQUI/maquina/preparar.sh"; fi
+if [[ $EUID == 0 ]]; then echo "Rode como usuário comum."; exit 1; fi
 AGENDAR=1
 DESAGENDAR=0
 ARGS=()
@@ -54,15 +57,8 @@ if [ "$AGENDAR" = 0 ]; then
   exit 0
 fi
 
-if ! systemctl --user show-environment >/dev/null 2>&1; then
-  echo "Aviso: o systemd do usuário não respondeu; os timers ficaram escritos, mas não ligados." >&2
-  exit 0
+if "$PY" -c 'import json,pathlib,sys
+p = pathlib.Path.home()/".config/kit-mausbot/instalado.json"
+sys.exit(0 if json.loads(p.read_text())["agendamento"] else 1)'; then
+  ansible-playbook -i localhost, "$AQUI/maquina/base.yml" --tags perfil
 fi
-systemctl --user daemon-reload
-for u in "${UNIDADES[@]}"; do
-  if [ -f "$DIR_UNIDADES/$u.timer" ]; then
-    systemctl --user enable --now "$u.timer"
-  fi
-done
-echo
-systemctl --user list-timers --all --no-pager 'kit-*' || true

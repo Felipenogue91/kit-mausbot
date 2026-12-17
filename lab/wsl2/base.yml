@@ -1,0 +1,89 @@
+---
+- name: Base do ensaio em uma distro descartável
+  hosts: localhost
+  connection: local
+  gather_facts: true
+  vars:
+    ansible_python_interpreter: /usr/bin/python3
+    node: node-v24.14.0-linux-x64
+    app: "0.1.208"
+    cache: /var/cache/kit-lab
+  tasks:
+    - name: Evitar alterações no computador que hospeda a VM
+      ansible.builtin.assert:
+        that:
+          - ansible_facts.distribution == 'Ubuntu'
+          - ansible_facts.distribution_version == '24.04'
+          - ansible_facts.architecture == 'x86_64'
+          - "'wsl2' in ansible_facts.kernel | lower"
+          - ansible_facts.user_id == 'root'
+          - playbook_dir.startswith('/root/')
+        fail_msg: Use o Ubuntu 24.04 x64 do WSL2 de teste como root. Copie a pasta para /root antes de rodar.
+    - name: Instalar as versões do ensaio
+      ansible.builtin.apt:
+        update_cache: true
+        cache_valid_time: 3600
+        name:
+          - git=1:2.43.0-1ubuntu7.5
+          - python3=3.12.3-0ubuntu2.1
+          - python3-yaml=6.0.1-2build2
+          - xz-utils=5.6.1+really5.4.5-1ubuntu0.4
+          - libasound2t64=1.2.11-1ubuntu0.6
+    - name: Preparar cache
+      ansible.builtin.file:
+        path: "{{ cache }}"
+        state: directory
+        mode: '0755'
+    - name: Validar pacotes oficiais
+      ansible.builtin.get_url:
+        url: "{{ item.url }}"
+        dest: "{{ cache }}/{{ item.file }}"
+        checksum: "{{ item.hash }}"
+        mode: '0644'
+      loop:
+        - file: node.tar.xz
+          url: "https://nodejs.org/dist/v24.14.0/{{ node }}.tar.xz"
+          hash: sha256:41cd79bb7877c81605a9e68ec4c91547774f46a40c67a17e34d7179ef11729df
+        - file: cli.tgz
+          url: "https://registry.npmjs.org/openmausbot/-/openmausbot-{{ app }}.tgz"
+          hash: sha512:2fae2fad149e99375849c24a6d2e1d42b68c48780114c8fd44e04ebc312f37bb85186b61bb79e08af55e8fc1774ec95aa1c02db9c34913c614404a5494f3149c
+        - file: desktop.deb
+          url: "https://github.com/milind-soni/OpenMausBot/releases/download/v{{ app }}/OpenMausBot-{{ app }}-amd64.deb"
+          hash: sha256:d8bde58d25525d8d9451b5f77c2af640f1793385d3b7d603fa52364f523cabd3
+    - name: Extrair Node e npm
+      ansible.builtin.unarchive:
+        remote_src: true
+        src: "{{ cache }}/node.tar.xz"
+        dest: /opt
+        creates: "/opt/{{ node }}/bin/node"
+    - name: Disponibilizar Node e npm
+      ansible.builtin.file:
+        state: link
+        src: "/opt/{{ node }}/bin/{{ item }}"
+        dest: "/usr/local/bin/{{ item }}"
+      loop: [node, npm, npx]
+    - name: Instalar a CLI verificada
+      ansible.builtin.command:
+        cmd: "npm install --global --no-audit --no-fund {{ cache }}/cli.tgz"
+        creates: "/opt/{{ node }}/lib/node_modules/openmausbot/package.json"
+    - name: Disponibilizar a CLI
+      ansible.builtin.file:
+        state: link
+        src: "/opt/{{ node }}/bin/openmausbot"
+        dest: /usr/local/bin/openmausbot
+    - name: Conferir ferramentas
+      ansible.builtin.command: "{{ item }}"
+      changed_when: false
+      loop:
+        - node --version
+        - npm --version
+        - git --version
+        - python3 -c "import yaml, tomllib"
+        - openmausbot --version
+      register: checks
+    - name: Mostrar versões
+      ansible.builtin.debug:
+        msg: "{{ checks.results | map(attribute='stdout') | list }}"
+    - name: Instalar interface e bibliotecas pelo pacote Debian
+      ansible.builtin.apt:
+        deb: "{{ cache }}/desktop.deb"

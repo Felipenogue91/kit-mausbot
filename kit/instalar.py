@@ -19,6 +19,7 @@ from __future__ import annotations
 
 import argparse
 import datetime as dt
+import hashlib
 import json
 import os
 import re
@@ -35,12 +36,21 @@ import tomllib  # noqa: E402
 KIT = Path(__file__).resolve().parent          # a pasta kit/ do repositório
 RAIZ = KIT.parent                              # a raiz do repositório (equipe.yaml, prompts/...)
 HOME = Path.home()
-CARIMBO = dt.datetime.now().strftime("%Y%m%d-%H%M%S")
+CARIMBO = dt.datetime.now().strftime("%Y%m%d-%H%M%S-%f")
 CAMPOS = ("NOME", "PROJETOS", "HOME", "FRENTES", "FUSO", "IDIOMA", "VAULT", "CHEFE", "SILENCIO")
 TEXTO = {".md", ".py", ".sh", ".ps1", ".json", ".toml", ".yaml", ".yml", ".html", ".txt", ""}
 
 escritos: list[str] = []
 avisos: list[str] = []
+anteriores: dict[str, str] = {}
+
+
+def assinatura(dest: Path) -> str:
+    if dest.is_symlink():
+        return "link:" + os.readlink(dest)
+    if dest.is_file():
+        return hashlib.sha256(dest.read_bytes()).hexdigest()
+    return "pasta"
 
 
 # ------------------------------------------------------------------ perfil
@@ -61,7 +71,7 @@ def ler_perfil(arq: Path) -> tuple[dict, dict]:
     try:
         p = tomllib.loads(arq.read_text(encoding="utf-8"))
     except FileNotFoundError:
-        sys.exit(f"não achei {arq}. Copie perfil.exemplo.toml para perfil.toml e preencha (veja o LEIA-ME.md).")
+        sys.exit(f"não achei {arq}. Copie perfil.exemplo.toml para perfil.toml e preencha (veja o texto de instalação).")
     except tomllib.TOMLDecodeError as e:
         sys.exit(f"{arq} tem um erro de digitação: {e}")
     dono, pastas, equipe = p.get("dono") or {}, p.get("pastas") or {}, p.get("equipe") or {}
@@ -97,8 +107,16 @@ def guardar_antes(dest: Path) -> None:
         return
     if dest.exists() or dest.is_symlink():
         bak = dest.with_name(f"{dest.name}.antes-kit-{CARIMBO}")
+        antes = anteriores.get(str(dest))
+        motivo = "versão anterior"
+        if antes and assinatura(dest) != antes:
+            motivo = "sua edição local"
+        elif not antes:
+            motivo = "versão sem registro anterior"
         dest.rename(bak)
-        avisos.append(f"guardei a versão anterior em {bak}")
+        aviso = f"guardei {motivo} em {bak}"
+        print(aviso, file=sys.stderr)
+        avisos.append(aviso)
 
 
 def escrever(dest: Path, conteudo: bytes, executavel: bool = False) -> None:
@@ -164,10 +182,12 @@ def comandos(sistema: str) -> dict[str, Path]:
     }
 
 
-def instalar_comandos(sistema: str) -> None:
+def instalar_comandos(sistema: str, warp: bool = True) -> None:
     binp = HOME / ".local" / "bin"
     binp.mkdir(parents=True, exist_ok=True)
     for nome, alvo in comandos(sistema).items():
+        if nome == "warp-sessao" and not warp:
+            continue
         if sistema == "windows":
             escrever(binp / f"{nome}.cmd", f'@echo off\r\n"{Path(sys.executable)}" "{alvo}" %*\r\n'.encode("utf-8"))
             continue
@@ -451,6 +471,8 @@ def main(argv=None) -> int:
     perfil, v = ler_perfil(Path(a.perfil).expanduser())
     inst = perfil.get("instalar") or {}
     cfg = HOME / ".config" / "kit-mausbot"
+    anteriores.clear()
+    anteriores.update(ler_json(cfg / "instalado.json").get("assinaturas", {}))
     print(f"Instalando o kit para {v['NOME']} em {HOME} ({a.sistema})")
 
     # perfil já com os campos trocados: é o que os scripts leem
@@ -482,7 +504,14 @@ def main(argv=None) -> int:
     if inst.get("mcp", True):
         copiar(KIT / "bin" / "mcp-sync", HOME / ".agents" / "bin" / "mcp-sync", v)
         for f in ("global.json", "sync.json", "OPCIONAIS.md"):
-            copiar(KIT / "mcp" / f, HOME / ".agents" / "mcp" / f, v)
+            destino = HOME / ".agents" / "mcp" / f
+            if f == "global.json" and a.sistema != "windows":
+                atual = ler_json(destino)
+                padrao = json.loads(render((KIT / "mcp" / f).read_text(encoding="utf-8"), v))
+                padrao["mcpServers"].update(atual.pop("mcpServers", {}))
+                escrever_json(destino, {**padrao, **atual})
+            else:
+                copiar(KIT / "mcp" / f, destino, v)
         if a.sistema == "windows":
             mcp_windows(HOME / ".agents" / "mcp" / "global.json")
     copiar(KIT / "hooks", HOME / ".agents" / "hooks", v)
@@ -491,7 +520,7 @@ def main(argv=None) -> int:
     if inst.get("ciclo", True):
         copiar(KIT / "ciclo", HOME / ".agents" / "kit" / "ciclo", v)
     copiar(KIT / "kit_status.py", HOME / ".agents" / "kit" / "kit_status.py", v)
-    instalar_comandos(a.sistema)
+    instalar_comandos(a.sistema, warp=inst.get("warp", True))
     configurar_claude(a.sistema, perfil, a.sem_hooks)
     if not a.sem_hooks:
         ligar_hooks(a.sistema, perfil)
@@ -505,8 +534,9 @@ def main(argv=None) -> int:
     if inst.get("mcp", True) and not a.sem_mcp_sync:
         rodar_mcp_sync()
 
+    assinaturas = {p: assinatura(Path(p)) for p in escritos}
     (cfg / "instalado.json").write_text(json.dumps({"quando": CARIMBO, "sistema": a.sistema, "arquivos": escritos,
-                                           "agendamento": ag, "avisos": avisos}, ensure_ascii=False, indent=2) + "\n",
+                                           "assinaturas": assinaturas, "agendamento": ag, "avisos": avisos}, ensure_ascii=False, indent=2) + "\n",
                                          encoding="utf-8")  # o manifesto muda a cada rodada: sem cópia
     print(f"\nPronto: {len(set(escritos))} arquivos. Lista em {cfg / 'instalado.json'}.")
     print("Agendamento escrito:\n" + "\n".join("  " + x for x in ag))
