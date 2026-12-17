@@ -52,7 +52,7 @@ with tempfile.TemporaryDirectory() as tmp, socket.socket(socket.AF_UNIX) as sock
         sel = selectors.DefaultSelector()
         for canal in (sock, p.stdout, p.stderr):
             sel.register(canal, selectors.EVENT_READ)
-        enviar("Use PowerShell para mostrar usuário, se é administrador e hora UTC." if len(sys.argv)>2 else Path("PROMPT.md").read_text())
+        enviar("Use PowerShell para mostrar usuário, se é administrador e hora UTC." if len(sys.argv)>2 else Path("privado/PROMPT.md").read_text())
         try:
             while True:
                 canal = sel.select()[0][0].fileobj

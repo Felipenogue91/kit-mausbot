@@ -6,7 +6,7 @@ import shutil
 import subprocess
 import threading
 
-PROMPT = (Path(__file__).resolve().parents[2] / "PROMPT.md").read_text()
+PROMPT = (Path(__file__).resolve().parents[2] / "privado" / "PROMPT.md").read_text()
 modelo = "gpt-6-luna"
 binarios = list(Path(shutil.which("codex")).resolve().parents[1].glob(
     "node_modules/@openai/codex-linux-x64/vendor/*/bin/codex"))

@@ -2,7 +2,7 @@ versao: 3
 mausbot_minimo: "0.1.199"
 
 regras:
-  - No Windows, rode instalar.ps1 e conferir.ps1 no PowerShell. Execute os outros comandos no Ubuntu-MausBot como maus, inclusive os de conferir. Veja a ponte no PROMPT.md. No Mac siga o caminho antigo, ainda não testado.
+  - No Windows, rode instalar.ps1 e conferir.ps1 no PowerShell. Execute os outros comandos no Ubuntu-MausBot como maus, inclusive os de conferir. Veja a ponte no texto de instalação. No Mac siga o caminho antigo, ainda não testado.
   - Use pastas Linux para projetos, perfil e estado. Só copie o perfil inicial para o Ubuntu se ainda não houver um lá. Preserve as edições da pessoa.
   - Siga um passo por vez. Só marque como feito depois de provar o resultado em conferir.
   - Em quem pessoa, explique em até cinco linhas, espere a pessoa dizer "pronto" e confira. Em juntos, faça sua parte e espere em cada ação da pessoa.
@@ -79,7 +79,7 @@ passos:
         na tomada para as tarefas continuarem. Consome mais energia. SIM aceita, Enter mantém a configuração.
         Ao entrar, o MausBot abre uma vez. Avise que o Ubuntu ficará ativo após o login e os prazos de inatividade valem para todo o WSL.
         Use a ferramenta PowerShell mesmo sem acesso às janelas. A pessoa só confirma na tela.
-        Na conferência, código 2 indica instalação em curso. Aguarde sem pedir outro reinício. Verifique o registro indicado no PROMPT.md.
+        Na conferência, código 2 indica instalação em curso. Aguarde sem pedir outro reinício. Verifique o registro indicado no texto de instalação.
         A conferência da máquina aprovada salva o andamento nos dois sistemas. Continue no Ubuntu-MausBot como maus. Copie o kit e o perfil para a pasta Linux conforme o prompt.
       mac: Use as instruções oficiais de https://brew.sh/ se necessário. Rode brew install node python git e, se escolhido, brew install --cask warp. Instale PyYAML em ambiente virtual e use esse Python nos geradores.
     depois: >

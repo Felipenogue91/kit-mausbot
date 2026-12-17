@@ -2,3 +2,6 @@ __pycache__/
 *.pyc
 .pytest_cache/
 perfil.toml
+
+# Textos que o dono manda direto às pessoas (fora do GitHub)
+privado/

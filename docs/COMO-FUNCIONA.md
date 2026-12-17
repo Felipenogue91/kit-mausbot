@@ -1,10 +1,10 @@
 # Como funciona o Kit MausBot v3
 
-Você conversa com **{{NOME_DO_CHEFE}}** no MausBot. Ele resolve o pedido, chama alguém da equipe ou abre uma sessão de trabalho no Warp. O [LEIA-ME](../LEIA-ME.md) mostra como começar.
+Você conversa com **{{NOME_DO_CHEFE}}** no MausBot. Ele resolve o pedido, chama alguém da equipe ou abre uma sessão de trabalho no Warp. O texto de instalação que você recebeu mostra como começar.
 
 ## Como o kit é instalado
 
-Você cola o [texto de instalação](../PROMPT.md) no app de IA que consegue executar comandos no computador. Ela baixa o kit, lê a [receita](../receita.yaml) e segue os 12 passos. A receita diz quem faz cada passo, o que fazer, como conferir e o que tentar se der erro. Se a instalação parar, a IA guarda o ponto onde parou e confere o que já ficou pronto quando você voltar.
+Você cola o texto de instalação no app de IA que consegue executar comandos no computador. Ela baixa o kit, lê a [receita](../receita.yaml) e segue os 12 passos. A receita diz quem faz cada passo, o que fazer, como conferir e o que tentar se der erro. Se a instalação parar, a IA guarda o ponto onde parou e confere o que já ficou pronto quando você voltar.
 
 ### O que acontece por trás das telas
 
@@ -78,7 +78,7 @@ O chefe pode organizar o trabalho que você pediu e rodar as conferências. Para
 
 ## O que saiu e por quê
 
-- Os quatro textos da instalação manual da v2 deram lugar ao prompt único e à receita. O caminho antigo está no apêndice do LEIA-ME.
+- Os quatro textos da instalação manual da v2 deram lugar ao prompt único e à receita. O caminho antigo ficou na versão anterior do kit.
 - A parte 💬 do TickTick e o repasse direto de conversas para a memória ficaram fora porque dependiam dos arquivos internos do MausBot.
 - Alterações locais no app, serviços paralelos e avisos por endereços privados ficaram fora porque dependiam de uma instalação específica. O kit usa as telas e os comandos oficiais.
 - Contas extras, troca automática de conta, vigia de cotas e automações privadas ficaram fora porque eram do computador de origem. O Warp do kit mantém os recursos gerais.

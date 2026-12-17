@@ -71,7 +71,7 @@ def ler_perfil(arq: Path) -> tuple[dict, dict]:
     try:
         p = tomllib.loads(arq.read_text(encoding="utf-8"))
     except FileNotFoundError:
-        sys.exit(f"não achei {arq}. Copie perfil.exemplo.toml para perfil.toml e preencha (veja o LEIA-ME.md).")
+        sys.exit(f"não achei {arq}. Copie perfil.exemplo.toml para perfil.toml e preencha (veja o texto de instalação).")
     except tomllib.TOMLDecodeError as e:
         sys.exit(f"{arq} tem um erro de digitação: {e}")
     dono, pastas, equipe = p.get("dono") or {}, p.get("pastas") or {}, p.get("equipe") or {}
