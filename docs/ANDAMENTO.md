@@ -2,7 +2,7 @@
 
 ## v3 em construção
 
-- O [prompt único](../PROMPT.md) e a [receita](../receita.yaml) descrevem os 12 passos para Linux, Mac e Windows. A IA instala e confere, espera nos passos da pessoa e guarda o ponto de retomada. O endereço público fica no prompt quando o kit for publicado.
+- O texto de instalação (enviado à parte, fora do GitHub) e a [receita](../receita.yaml) descrevem os 12 passos para Linux, Mac e Windows. A IA instala e confere, espera nos passos da pessoa e guarda o ponto de retomada.
 - A montagem da equipe passa pela CLI oficial do MausBot. A importação pelo app é o plano B. O chefe nasce com o nome e a foto do perfil e o modo zoeiro ligado. Ele conhece a pessoa e pede o ok antes de ativar as rotinas.
 - A instalação padrão inclui ai-memory sem busca semântica e mantém uma fonte de conectores para Claude Code, Codex e agy. O TickTick fica no computador e no celular. As sessões no terminal continuam aparecendo nele.
 - A parte 💬 da passada das 06:00 fica para a v3.1 pela CLI oficial. Ela saiu porque lia arquivos internos do app. Também ficaram fora os ajustes locais no MausBot, o rodízio de contas, os dados de origem e a estrutura de busca semântica.
